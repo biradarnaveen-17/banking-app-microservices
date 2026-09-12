@@ -1,0 +1,47 @@
+# transaction service deployment, handles internal transfers and external wires, this one talks to kafka
+# since it publishes fundstransferredevent and largetransferrequestedevent for the other services to consume
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transaction-service
+  namespace: banking-app
+spec:
+  replicas: 2
+  # matchLabels has to line up with the labels set on the pod template below, this is the
+  # link kubernetes actually uses to know which running pods this deployment is responsible for
+  selector:
+    matchLabels:
+      app: transaction-service
+  template:
+    metadata:
+      labels:
+        app: transaction-service
+    spec:
+      containers:
+        - name: transaction-service
+          image: your-docker-registry/transaction-service:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: banking-global-config
+            - secretRef:
+                name: banking-db-secret
+          # points at the in cluster kafka service so this pod can actually publish its events
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka.banking-app.svc.cluster.local:9092"
+---
+# clusterip since this is only ever reached through the ingress or from other services internally
+apiVersion: v1
+kind: Service
+metadata:
+  name: transaction-service
+  namespace: banking-app
+spec:
+  type: ClusterIP
+  selector:
+    app: transaction-service
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -1,0 +1,68 @@
+# local dev profile, this is the default one spring boot loads when nothing else is specified,
+# points straight at the docker-compose postgres and kafka containers running on localhost
+spring:
+  application:
+    name: 01-auth-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/banking
+    username: dbadmin
+    password: localdevpassword
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      # update is fine for local dev so the schema just evolves as I change entities,
+      # application-prod.yml below uses validate instead so nothing auto migrates in a real environment
+      ddl-auto: update
+    show-sql: true
+  kafka:
+    # falls back to localhost:9092 if the env var is not set, so this still works with plain
+    # docker-compose up and no extra config needed
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  # this service's tables already exist in the same shared local "banking" database via Hibernate
+  # ddl-auto (V2 migration assumes a users table Flyway itself never created) - Flyway refuses to
+  # touch a non-empty schema with no history table as a safety check, so baseline it locally.
+  # Not needed in prod, where this service is expected to have its own dedicated database.
+  flyway:
+    baseline-on-migrate: true
+    # unlike account-service, this service's tables were already being built by Hibernate
+    # ddl-auto for a long time before Flyway was ever added here - V2 is already physically
+    # present locally, so baseline AT version 2 (not 0) to make Flyway treat it as already
+    # applied instead of trying to re-run its CREATE TABLE statements against existing tables.
+    baseline-version: "2"
+    # account/transaction-service already occupy version numbers 1-4 in the shared local
+    # database's default flyway_schema_history table (different content, same version numbers
+    # this service would also use) - a service-specific table name avoids that collision without
+    # needing a separate Postgres schema, since this service's V2 migration has a real FK to
+    # `users` and must stay in the same schema/search_path as the rest of its Hibernate-managed tables.
+    table: flyway_schema_history_auth
+
+server:
+  # each service gets its own port locally so they can all run side by side on one machine
+  port: 8081
+
+app:
+  # Portfolio-demo flag, spelled the same way in every service: profile-service auto-approves KYC
+  # and account-service seeds sample transactions while it is on. Nothing in auth-service reads it
+  # any more - the login response used to echo the just-generated 2FA code back under this flag,
+  # which sent the second factor down the very response it was supposed to be a second factor for.
+  # Kept here so the flag looks identical in all five configs. Explicitly off in prod below.
+  demo:
+    enabled: true
+
+application:
+  security:
+    # Shared secret required on every /api/v1/internal/** request (InternalTokenFilter) and attached
+    # to every internal call this service makes out (FeignInternalTokenConfig). The property name,
+    # header and dev default are identical in all five services - it is a contract between them, so
+    # changing it here alone locks this service out of the others and them out of this one.
+    # Declared in the base config rather than only in the prod profile so the env var is picked up
+    # under any profile; the literal fallback keeps docker-compose working with zero configuration
+    # while a real deployment sets INTERNAL_SERVICE_TOKEN from the same k8s secret everywhere.
+    internal-token: ${INTERNAL_SERVICE_TOKEN:local-dev-internal-token}
+    two-factor:
+      # How long a 2FA code stays usable. This one number is the row's expires_at, the number the
+      # login/resend responses hand back as expires_in_seconds, and the value that rides along on
+      # the Kafka event so the email says the same thing the on-screen countdown does - changing it
+      # here changes all four together. Every @Value reading it keeps an inline :180 fallback, so
+      # tests and a fresh checkout need no config at all.
+      code-ttl-seconds: 180

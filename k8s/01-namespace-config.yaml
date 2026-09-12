@@ -1,0 +1,33 @@
+# this is the first file where I will code the namespace config
+
+# the application namespace
+# learned a namespace is basically a folder for everything else, keeps this project's objects
+# separated from anything else that might be running in the same cluster
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: banking-app
+  labels:
+    name: banking-app
+
+# this will be the global configmap the shared ennvironment variables
+# a --- on its own line is how one yaml file holds multiple separate k8s objects, kubectl
+# applies each document between the dashes as its own thing
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: banking-global-config
+  namespace: banking-app
+
+# non secret values every service needs, the actual db credentials live in the secret instead
+# configmap vs secret was confusing at first, functionally theyre pulled in the same way, the
+# real difference is just that secret values get base64 encoded and are meant for sensitive stuff
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  DB_NAME: "banking"
+  DB_PORT: "5432"
+
+  # placeholder rds endpoint, this would point at the real managed postgres instance once its provisioned
+  DB_HOST: "banking-postgres-db.c1234567890.us-east-1.rds.amazonaws.com"

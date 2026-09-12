@@ -1,0 +1,59 @@
+<div class="auth-page">
+  <div class="card auth-card">
+    <h1>{{ step() === 'credentials' ? 'Log In' : 'Verify Your Identity' }}</h1>
+    @if (step() === 'credentials') {
+      <form class="stack" (ngSubmit)="onLoginSubmit()">
+        <app-input
+          id="username"
+          label="Username"
+          [ngModel]="username()"
+          (ngModelChange)="username.set($event)"
+          name="username"
+        />
+        <app-input
+          id="password"
+          label="Password"
+          type="password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          name="password"
+        />
+        <app-alert-banner type="success" [message]="successMessage()" />
+        <app-alert-banner type="error" [message]="errorMessage()" />
+        <app-button type="submit" [disabled]="loading()">Log In</app-button>
+        <a routerLink="/signup">Sign up</a>
+      </form>
+    } @else {
+      <!-- Codes arrive by email, not SMS. Worth saying out loud: a texted code lands on the phone
+           already in the user's hand, while an emailed one needs them to go and look for it. -->
+      <p class="text-muted verify-hint">
+        We emailed a verification code to the address on your account.
+      </p>
+      <!-- Deliberately outside the <form> below: this row owns a Resend button, and a button inside
+           a form is one stray Enter key away from submitting the half-typed code instead. -->
+      <div class="countdown-row">
+        @if (codeExpired()) {
+          <span class="countdown-expired">That code has expired.</span>
+          <app-button variant="secondary" [disabled]="loading()" (clicked)="onResend()">
+            Resend code
+          </app-button>
+        } @else if (codeExpiresAt() !== null) {
+          <span class="countdown-timer">Expires in {{ countdown() }}</span>
+        }
+      </div>
+      <form class="stack" (ngSubmit)="onVerifySubmit()">
+        <app-input
+          id="code"
+          label="Verification Code"
+          [ngModel]="code()"
+          (ngModelChange)="code.set($event)"
+          name="code"
+        />
+        <app-alert-banner type="error" [message]="errorMessage()" />
+        <!-- An expired code can only ever come back rejected, so submitting it wastes a round trip
+             and one of the user's limited attempts. -->
+        <app-button type="submit" [disabled]="loading() || codeExpired()">Verify</app-button>
+      </form>
+    }
+  </div>
+</div>
