@@ -26,7 +26,7 @@ function formatHour(hour: number): string {
 export class AlertPreferencesComponent implements OnInit {
   readonly threshold = signal('');
   readonly dailySummaryEnabled = signal(false);
-  readonly timezone = signal('');
+  readonly timezone = signal('Asia/Kolkata');
   // Same default the backend applies to anyone who has never picked an hour.
   readonly dailySummaryHour = signal(8);
 

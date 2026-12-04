@@ -5,7 +5,7 @@
     <h2>Alert Threshold</h2>
     <app-input
       id="threshold"
-      label="Threshold Amount"
+      label="Threshold Amount (₹)"
       [ngModel]="threshold()"
       (ngModelChange)="threshold.set($event)"
       name="threshold"
@@ -30,6 +30,8 @@
       <div class="select-group">
         <label for="timezone">Timezone</label>
         <select id="timezone" name="timezone" [value]="timezone()" (change)="timezone.set($any($event.target).value)">
+          <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+          <option value="UTC">UTC</option>
           <option value="America/New_York">America/New_York</option>
           <option value="America/Chicago">America/Chicago</option>
           <option value="America/Denver">America/Denver</option>

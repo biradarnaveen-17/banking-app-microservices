@@ -20,6 +20,10 @@ export interface TransferHistoryQuery {
   page?: number;
 }
 
+export interface TransactionHelpResponse {
+  reply: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TransferService {
   private readonly baseUrl = environment.transactionApiUrl;
@@ -43,6 +47,10 @@ export class TransferService {
   transferExternal(fromAccountId: number, request: ExternalWireRequest): Observable<TransferResponse> {
     const params = new HttpParams().set('fromAccountId', fromAccountId);
     return this.http.post<TransferResponse>(`${this.baseUrl}/external`, request, { params });
+  }
+
+  askTransactionHelp(message: string): Observable<TransactionHelpResponse> {
+    return this.http.post<TransactionHelpResponse>(`${this.baseUrl}/help/chat`, { message });
   }
 
   // Powers the History page's wire half (external/on-us wires, which carry approval status the

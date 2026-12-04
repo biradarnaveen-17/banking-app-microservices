@@ -15,7 +15,7 @@ import com.example.notificationservice.job.DailyBalanceSummaryJob;
 /**
  * Exposes an operator handle on {@code DailyBalanceSummaryJob}.
  *
- * <p>The job is otherwise only reachable by waiting for its hourly cron to line up with some user's
+ * <p>The job is otherwise only reachable by waiting for its scheduled cron to line up with some user's
  * chosen summary hour in their own timezone. Since that hour became a per-user setting there is no
  * configuration that brings the moment forward, so this endpoint is the only way to exercise the job
  * on demand.
@@ -51,7 +51,7 @@ public class InternalNotificationController {
      * 502 naming the unreachable service rather than as a silent success.
      *
      * @param timezone optional; when present must be an IANA zone id such as
-     *     {@code America/New_York} — anything else is rejected with 400 naming the bad value rather
+     *     {@code Asia/Kolkata} — anything else is rejected with 400 naming the bad value rather
      *     than surfacing as a {@code ZoneRulesException} from inside the job
      * @return 200 on a completed run, 400 for an unknown zone id, or 502 when a downstream lookup
      *     failed during a single-zone run
@@ -66,7 +66,7 @@ public class InternalNotificationController {
 
         if (!ZoneId.getAvailableZoneIds().contains(timezone)) {
             return ResponseEntity.badRequest().body("Unknown timezone: " + timezone
-                    + ". Expected an IANA zone id, e.g. America/New_York.");
+                    + ". Expected an IANA zone id, e.g. Asia/Kolkata.");
         }
 
         log.info("Manual trigger: running the daily summary for timezone {}, bypassing the hour check.", timezone);

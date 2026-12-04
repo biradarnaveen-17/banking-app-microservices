@@ -390,7 +390,7 @@ class NotificationAlertsTestSuite {
         assertThat(saved.getChannel()).isEqualTo(NotificationChannel.EMAIL);
         assertThat(saved.getStatus()).isEqualTo(NotificationStatus.SENT);
         // The balance has to survive into the stored body, otherwise the feed shows an empty shell.
-        assertThat(saved.getMessage()).contains("5432.10");
+        assertThat(saved.getMessage()).contains("₹5,432.10");
     }
 
     // dispatchEmail returns false once @Recover has swallowed the exception and exhausted the

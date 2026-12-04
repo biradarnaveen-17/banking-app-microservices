@@ -1,25 +1,27 @@
 /* Design tokens — see frontend/design/tokens.md for the full spec and rationale. */
 
 :root {
-  /* Neutral scale */
-  --color-neutral-50: #fafafa;
-  --color-neutral-100: #f4f4f5;
-  --color-neutral-200: #e4e4e7;
-  --color-neutral-300: #d4d4d8;
-  --color-neutral-400: #a1a1aa;
-  --color-neutral-500: #71717a;
-  --color-neutral-600: #52525b;
-  --color-neutral-700: #3f3f46;
-  --color-neutral-800: #27272a;
-  --color-neutral-900: #18181b;
-  --color-neutral-950: #09090b;
+  /* Warm neutral scale */
+  --color-neutral-50: #f8f6f0;
+  --color-neutral-100: #f1eee5;
+  --color-neutral-200: #e5e0d5;
+  --color-neutral-300: #d2ccbf;
+  --color-neutral-400: #a69f92;
+  --color-neutral-500: #716b60;
+  --color-neutral-600: #575247;
+  --color-neutral-700: #403c34;
+  --color-neutral-800: #2b2924;
+  --color-neutral-900: #201f1b;
+  --color-neutral-950: #11110f;
 
-  /* Accent scale (single restrained blue) */
-  --color-accent-50: #eff6ff;
-  --color-accent-100: #dbeafe;
-  --color-accent-500: #3b82f6;
-  --color-accent-600: #2563eb;
-  --color-accent-700: #1d4ed8;
+  /* Forest-green accent with a warm saffron highlight */
+  --color-accent-50: #edf4ee;
+  --color-accent-100: #dce9dd;
+  --color-accent-500: #4a7957;
+  --color-accent-600: #2f6848;
+  --color-accent-700: #20533a;
+  --color-saffron-500: #d29a43;
+  --color-saffron-700: #87571a;
 
   /* Status colors */
   --color-success-bg: #f0fdf4;
@@ -35,20 +37,20 @@
   --color-warning-border: #fde68a;
   --color-warning-text: #b45309;
 
-  --color-info-bg: #eff6ff;
-  --color-info-border: #bfdbfe;
-  --color-info-text: #1d4ed8;
+  --color-info-bg: #fbf3e3;
+  --color-info-border: #ead7ad;
+  --color-info-text: #77551e;
 
   /* Semantic aliases — components consume these, not the raw scales above */
-  --bg: var(--color-neutral-50);
-  --surface: #ffffff;
+  --bg: #f5f2e9;
+  --surface: #fffefa;
   --foreground: var(--color-neutral-900);
   --muted-foreground: var(--color-neutral-500);
   --border: var(--color-neutral-200);
   --ring: var(--color-accent-500);
 
-  --primary: var(--color-neutral-900);
-  --primary-hover: var(--color-neutral-800);
+  --primary: #24543d;
+  --primary-hover: #193f2e;
   --primary-foreground: #ffffff;
 
   --secondary-foreground: var(--color-neutral-900);
@@ -97,8 +99,8 @@
 
   /* Border / shadow */
   --border-width: 1px;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.12), 0 2px 4px -2px rgb(0 0 0 / 0.08);
+  --shadow-sm: 0 1px 2px 0 rgb(40 35 25 / 0.06);
+  --shadow-md: 0 12px 32px -10px rgb(35 54 40 / 0.18), 0 3px 8px -4px rgb(35 54 40 / 0.1);
 }
 
 /* Resets */
@@ -174,4 +176,236 @@ a:hover {
 
 .text-muted {
   color: var(--muted-foreground);
+}
+
+/* Shared sign-in and registration shell */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: var(--bg);
+}
+
+.auth-shell {
+  width: min(1080px, 100%);
+  min-height: min(680px, calc(100vh - 56px));
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgb(44 52 39 / 0.12);
+}
+
+.auth-intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: clamp(32px, 5vw, 58px);
+  border-top: 5px solid var(--color-saffron-500);
+  background: #204735;
+  color: #fbf8ee;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.01em;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #e2ad5b;
+  color: #1f4433;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.auth-intro-copy {
+  max-width: 390px;
+  margin-block: auto;
+  padding-block: var(--space-12);
+}
+
+.auth-eyebrow,
+.auth-kicker {
+  margin: 0 0 var(--space-3);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.auth-eyebrow {
+  color: #e5b967;
+}
+
+.auth-intro h2 {
+  max-width: 380px;
+  margin-bottom: var(--space-4);
+  font-size: clamp(30px, 3.2vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.auth-intro-copy > p:last-of-type {
+  max-width: 350px;
+  margin-bottom: 0;
+  color: #d8e2d9;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.auth-benefits {
+  display: grid;
+  gap: 14px;
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #f2f1e8;
+  font-size: 14px;
+}
+
+.auth-benefit-mark {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #e2ad5b;
+}
+
+.auth-trust {
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  color: #d8e2d9;
+  font-size: var(--text-sm);
+}
+
+.auth-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(32px, 6vw, 76px);
+  background: #fffefa;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-card h1 {
+  margin-bottom: var(--space-2);
+  color: var(--foreground);
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: -0.035em;
+}
+
+.auth-kicker {
+  color: var(--color-accent-600);
+}
+
+.auth-subtitle {
+  margin-bottom: var(--space-6);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-card .stack {
+  gap: 18px;
+}
+
+.auth-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.auth-footer a {
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 760px) {
+  .auth-page {
+    place-items: start center;
+    padding: 14px;
+  }
+
+  .auth-shell {
+    width: min(520px, 100%);
+    min-height: 0;
+    grid-template-columns: 1fr;
+    border-radius: 18px;
+  }
+
+  .auth-intro {
+    gap: 18px;
+    padding: 22px 24px 24px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .auth-intro-copy {
+    padding-block: 4px 0;
+  }
+
+  .auth-eyebrow {
+    margin-bottom: var(--space-2);
+  }
+
+  .auth-intro h2 {
+    margin-bottom: var(--space-2);
+    font-size: 26px;
+  }
+
+  .auth-intro-copy > p:last-of-type {
+    font-size: 14px;
+  }
+
+  .auth-benefits,
+  .auth-trust {
+    display: none;
+  }
+
+  .auth-content {
+    padding: 30px 24px 34px;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-intro {
+    padding-inline: 18px;
+  }
+
+  .auth-content {
+    padding-inline: 18px;
+  }
 }

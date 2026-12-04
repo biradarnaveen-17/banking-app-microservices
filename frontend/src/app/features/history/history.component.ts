@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 
+import { formatIndianDateTime, formatInr } from '../../core/india-format';
 import { AccountService } from '../../core/services/account.service';
 import { TransferService } from '../../core/services/transfer.service';
 import { AccountOverview } from '../../core/models/account.models';
@@ -48,6 +49,13 @@ export class HistoryComponent implements OnInit {
       (entry) => (kind === 'ALL' || entry.kind === kind) && (status === 'ALL' || entry.status === status),
     );
   });
+  readonly displayEntries = computed(() =>
+    this.filteredEntries().map((entry) => ({
+      ...entry,
+      createdAt: formatIndianDateTime(entry.createdAt),
+      amount: formatInr(entry.amount),
+    })),
+  );
 
   constructor(
     private readonly accountService: AccountService,

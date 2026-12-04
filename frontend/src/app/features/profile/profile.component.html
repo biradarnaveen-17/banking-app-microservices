@@ -82,7 +82,8 @@
       />
       <app-input
         id="phoneNumber"
-        label="Phone Number"
+        label="Mobile Number"
+        placeholder="98765 43210"
         [ngModel]="phoneNumber()"
         (ngModelChange)="phoneNumber.set($event)"
         name="phoneNumber"
@@ -110,14 +111,14 @@
       />
       <app-input
         id="state"
-        label="State"
+        label="State / Union Territory"
         [ngModel]="state()"
         (ngModelChange)="state.set($event)"
         name="state"
       />
       <app-input
         id="zipCode"
-        label="Zip Code"
+        label="PIN Code"
         [ngModel]="zipCode()"
         (ngModelChange)="zipCode.set($event)"
         name="zipCode"

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 
 import { NotificationFilters, NotificationService } from '../../core/services/notification.service';
+import { formatIndianDateTime } from '../../core/india-format';
 import { toReadableMessage } from '../../core/notification-message';
 import {
   Notification,
@@ -140,22 +141,8 @@ export class NotificationsComponent implements OnInit {
     this.loadPage(this.currentPage());
   }
 
-  // The API returns a raw LocalDateTime ("2026-08-10T20:40:35.79046"), which was being printed
-  // verbatim including the microseconds. Falls back to the original string rather than showing
-  // "Invalid Date" if anything unexpected ever arrives.
   private formatDate(value: string): string {
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) {
-      return value;
-    }
-
-    return parsed.toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
+    return formatIndianDateTime(value);
   }
 
   private loadPage(page: number): void {

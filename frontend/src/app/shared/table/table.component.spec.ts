@@ -20,8 +20,8 @@ class HostComponent {
     { key: 'amount', label: 'Amount' },
   ];
   rows: Row[] = [
-    { name: 'Coffee Shop', amount: '-$4.50' },
-    { name: 'Payroll', amount: '+$2,000.00' },
+    { name: 'Coffee Shop', amount: '-₹4.50' },
+    { name: 'Payroll', amount: '+₹2,000.00' },
   ];
   clicked: Row | null = null;
   onRowClick(row: Row): void {
@@ -51,7 +51,7 @@ describe('TableComponent', () => {
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('Coffee Shop');
-    expect(rows[0].textContent).toContain('-$4.50');
+    expect(rows[0].textContent).toContain('-₹4.50');
   });
 
   it('emits rowClick with the clicked row data', () => {

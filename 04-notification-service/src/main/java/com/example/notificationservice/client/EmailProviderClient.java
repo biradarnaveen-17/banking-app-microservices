@@ -10,9 +10,10 @@ package com.example.notificationservice.client;
  *
  * <p>Exactly one implementation is ever a bean. Each is selected by {@code @ConditionalOnProperty}
  * on {@code email.provider}: {@code sendgrid} selects {@link SendGridEmailProviderClient},
- * {@code twilio} selects {@link TwilioEmailProviderClient}, and anything else — including the
- * property being absent entirely — selects {@link LoggingEmailProviderClient}, which is what lets
- * the service boot with no email credentials at all.
+ * {@code smtp} selects {@link SmtpEmailProviderClient}, {@code twilio} selects
+ * {@link TwilioEmailProviderClient}, and anything else — including the property being absent
+ * entirely — selects {@link LoggingEmailProviderClient}, which is what lets the service boot with no
+ * email credentials at all.
  */
 public interface EmailProviderClient {
 

@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 /**
  * Converts a phone number as a person would type it into the E.164 form the SMS provider requires.
  *
- * <p>Twilio accepts only E.164 destinations ({@code "+15712856947"}) and rejects anything else
- * outright, so a number stored as {@code "571-285-6947"} or {@code "(571) 285-6947"} means the 2FA
+ * <p>Twilio accepts only E.164 destinations ({@code "+919876543210"}) and rejects anything else
+ * outright, so a number stored as {@code "98765-43210"} or {@code "(98765) 43210"} means the 2FA
  * code is never delivered and the login simply appears to hang. Normalizing at the point of entry
  * keeps every stored number sendable instead of leaving each consumer to guess at the format. It is
  * also what makes the unique constraint on {@code User.phoneNumber} meaningful, since two spellings
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PhoneNumberNormalizer {
 
-    private static final String DEFAULT_COUNTRY_CALLING_CODE = "1";
+    private static final String DEFAULT_COUNTRY_CALLING_CODE = "91";
 
     private static final int MIN_DIGITS = 8;
     private static final int MAX_DIGITS = 15;
@@ -27,8 +27,8 @@ public class PhoneNumberNormalizer {
      *
      * <p>Separators a person might type — spaces, dashes, parentheses, dots — are stripped. A
      * number that already carries a {@code "+"} keeps its own country code and passes through
-     * untouched. A bare ten-digit number is assumed North American and gets {@code +1}: this is a
-     * US-only deployment, so that assumption is unambiguous here and would not be elsewhere.
+     * untouched. A bare ten-digit number is assumed to be Indian and gets {@code +91}; an
+     * unprefixed 12-digit number beginning with {@code 91} is also recognized as India-coded.
      * Anything that cannot be resolved to exactly one number — seven-digit local numbers,
      * extensions, typos, or a result outside 8 to 15 digits — is rejected rather than guessed at,
      * because guessing produces a valid address belonging to someone else.
@@ -56,7 +56,7 @@ public class PhoneNumberNormalizer {
         String e164Digits;
         if (explicitCountryCode) {
             e164Digits = digits;
-        } else if (digits.length() == 11 && digits.startsWith(DEFAULT_COUNTRY_CALLING_CODE)) {
+        } else if (digits.length() == 12 && digits.startsWith(DEFAULT_COUNTRY_CALLING_CODE)) {
             e164Digits = digits;
         } else if (digits.length() == 10) {
             e164Digits = DEFAULT_COUNTRY_CALLING_CODE + digits;

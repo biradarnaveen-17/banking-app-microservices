@@ -1,6 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
+import { formatIndianDateTime, formatInr } from '../../core/india-format';
 import { AccountService } from '../../core/services/account.service';
 import { AccountTransaction, TransactionType } from '../../core/models/account.models';
 import { TableColumn, TableComponent } from '../../shared/table/table.component';
@@ -26,6 +27,13 @@ export class AccountTransactionsComponent implements OnInit {
   ];
 
   readonly transactions = signal<AccountTransaction[]>([]);
+  readonly displayRows = computed(() =>
+    this.transactions().map((transaction) => ({
+      ...transaction,
+      createdAt: formatIndianDateTime(transaction.createdAt),
+      amount: formatInr(transaction.amount),
+    })),
+  );
   readonly currentPage = signal(0);
   readonly totalPages = signal(0);
   readonly typeFilter = signal<TypeFilter>('ALL');

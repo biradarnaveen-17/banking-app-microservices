@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
  *
  * @param dailySummaryEnabled required; the opt-in has no default, so a request omitting it is
  *     rejected rather than treated as off
- * @param timezone required and non-blank, an IANA zone id such as {@code America/New_York} or
+ * @param timezone required and non-blank, an IANA zone id such as {@code Asia/Kolkata} or
  *     {@code UTC}
  * @param dailySummaryHour whole hour {@code 0}-{@code 23} in {@code timezone}; deliberately optional
  *     — omitting it leaves the stored hour untouched rather than resetting it, so a client predating

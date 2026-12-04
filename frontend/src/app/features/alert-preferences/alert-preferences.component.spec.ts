@@ -75,6 +75,18 @@ describe('AlertPreferencesComponent', () => {
     expect(hourSelect().value).toBe('17');
   });
 
+  it('offers India Standard Time and saves it when selected', async () => {
+    await setup({ ...mockPreference, timezone: 'Asia/Kolkata' });
+    profileServiceSpy.updateDailySummary.and.returnValue(of({}));
+
+    expect(timezoneSelect().value).toBe('Asia/Kolkata');
+    timezoneSelect().value = 'Asia/Kolkata';
+    timezoneSelect().dispatchEvent(new Event('change'));
+    clickButtonContaining('Save Alerts');
+
+    expect(profileServiceSpy.updateDailySummary).toHaveBeenCalledWith(true, 'Asia/Kolkata', 17);
+  });
+
   it('saves a valid threshold and shows a confirmation', async () => {
     await setup();
     profileServiceSpy.updateAlertThreshold.and.returnValue(of({}));

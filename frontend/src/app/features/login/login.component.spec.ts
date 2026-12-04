@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -145,7 +146,7 @@ describe('LoginComponent', () => {
     it('calls AuthService.verifyTwoFa with the entered code on submit', () => {
       authServiceSpy.verifyTwoFa.and.returnValue(of({ status: 'SUCCESS', access_token: 'full-token' }));
 
-      typeInto(codeInput()!, '123456');
+      typeInto(codeInput()!, ' 123456 ');
       submitForm();
 
       expect(authServiceSpy.verifyTwoFa).toHaveBeenCalledWith({ code: '123456' });
@@ -168,6 +169,44 @@ describe('LoginComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('Invalid verification code');
+    });
+
+    it('shows an expired-code message and offers resend when the server reports expiry', () => {
+      authServiceSpy.verifyTwoFa.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 410, error: { reason: 'EXPIRED' } })),
+      );
+
+      typeInto(codeInput()!, '123456');
+      submitForm();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('That code has expired');
+      expect(resendButton()).not.toBeNull();
+    });
+
+    it('explains that a new login is needed after the attempt limit is reached', () => {
+      authServiceSpy.verifyTwoFa.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 429, error: { reason: 'LOCKED' } })),
+      );
+
+      typeInto(codeInput()!, '123456');
+      submitForm();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Too many incorrect attempts');
+      expect(fixture.nativeElement.textContent).toContain('Log in again');
+    });
+
+    it('explains when the server no longer has a code for the login session', () => {
+      authServiceSpy.verifyTwoFa.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 401, error: { reason: 'NO_CODE' } })),
+      );
+
+      typeInto(codeInput()!, '123456');
+      submitForm();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('That code is no longer available');
     });
   });
 

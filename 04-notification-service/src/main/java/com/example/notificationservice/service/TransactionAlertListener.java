@@ -1,10 +1,10 @@
 package com.example.notificationservice.service;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 import org.slf4j.Logger;
@@ -21,6 +21,7 @@ import com.example.notificationservice.model.NotificationRecord;
 import com.example.notificationservice.model.NotificationStatus;
 import com.example.notificationservice.model.NotificationType;
 import com.example.notificationservice.repository.NotificationRecordRepository;
+import com.example.notificationservice.util.IndianCurrencyFormatter;
 
 /**
  * Emails a user an alert when one of their transfers meets or exceeds their configured alert
@@ -36,6 +37,11 @@ import com.example.notificationservice.repository.NotificationRecordRepository;
 public class TransactionAlertListener {
 
     private static final Logger log = LoggerFactory.getLogger(TransactionAlertListener.class);
+    private static final ZoneId INDIA_ZONE = ZoneId.of("Asia/Kolkata");
+    private static final DateTimeFormatter INDIA_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("d MMM uuuu", Locale.forLanguageTag("en-IN"));
+    private static final DateTimeFormatter INDIA_DATE_TIME_FORMAT =
+            DateTimeFormatter.ofPattern("d MMM uuuu, h:mm a z", Locale.forLanguageTag("en-IN"));
 
     private final ProfileServiceClient profileServiceClient;
     private final AccountServiceClient accountServiceClient;
@@ -93,8 +99,8 @@ public class TransactionAlertListener {
     private void evaluateAndDispatchAlert(FundsTransferredEvent event, ProfileServiceClient.UserPreferenceResponse preferences) {
         if (event.amount().compareTo(preferences.alertThresholdAmount()) >= 0) {
 
-            log.info("Transaction {} (Amount: ${}) exceeded threshold (${}). Dispatching alert.",
-                    event.transactionId(), event.amount(), preferences.alertThresholdAmount());
+            log.info("Transaction {} (Amount: {}) exceeded threshold ({}). Dispatching alert.",
+                    event.transactionId(), formatAmount(event.amount()), formatAmount(preferences.alertThresholdAmount()));
 
             String subject = "Bank Alert: Large Debit Transaction";
             String htmlMessage = buildHtmlMessage(event, resolveCounterparty(event));
@@ -112,8 +118,8 @@ public class TransactionAlertListener {
             persistRecord(event.userId(), subject, htmlMessage, dispatched ? NotificationStatus.SENT : NotificationStatus.FAILED);
 
         } else {
-            log.debug("Transaction {} (Amount: ${}) is below threshold (${}). No alert needed.",
-                    event.transactionId(), event.amount(), preferences.alertThresholdAmount());
+            log.debug("Transaction {} (Amount: {}) is below threshold ({}). No alert needed.",
+                    event.transactionId(), formatAmount(event.amount()), formatAmount(preferences.alertThresholdAmount()));
         }
     }
 
@@ -158,7 +164,7 @@ public class TransactionAlertListener {
     private String buildSummaryLine(FundsTransferredEvent event, Counterparty counterparty, Instant sentAt) {
         String amount = formatAmount(event.amount());
         String from = maskAccountReference(event.fromAccountId());
-        LocalDate date = LocalDate.ofInstant(sentAt, ZoneOffset.UTC);
+        String date = LocalDate.ofInstant(sentAt, INDIA_ZONE).format(INDIA_DATE_FORMAT);
 
         if (counterparty.ownAccount()) {
             return "%s moved between your own accounts, from %s to %s on %s. Reference %s."
@@ -198,7 +204,7 @@ public class TransactionAlertListener {
                              maskAccountReference(event.fromAccountId()),
                              recipientLine,
                              event.transactionId(),
-                             sentAt.toString());
+                             INDIA_DATE_TIME_FORMAT.format(sentAt.atZone(INDIA_ZONE)));
     }
 
     private String describeRecipient(Counterparty counterparty) {
@@ -218,7 +224,7 @@ public class TransactionAlertListener {
     }
 
     private String formatAmount(BigDecimal amount) {
-        return NumberFormat.getCurrencyInstance(Locale.US).format(amount);
+        return IndianCurrencyFormatter.formatRupees(amount);
     }
 
     private void persistRecord(Long userId, String subject, String message, NotificationStatus status) {

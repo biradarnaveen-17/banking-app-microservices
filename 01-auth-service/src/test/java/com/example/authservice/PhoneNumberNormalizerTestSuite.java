@@ -34,9 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>Rejection is bounded at 8 and 15 digits. 15 is E.164's hard cap on a subscriber number, so
  *       anything longer cannot be a real number; 8 is the shortest length a genuine international
  *       number reaches, so anything shorter is a local fragment rather than a dialable address.</li>
- *   <li>A bare ten-digit number is assumed North American and given {@code +1}. That assumption is
- *       deliberate, not an oversight: this is a US-only deployment, which is the only setting where
- *       a ten-digit number resolves to exactly one country.</li>
+ *   <li>A bare ten-digit number is assumed Indian and given {@code +91}; callers outside India can
+ *       enter an explicit international prefix.</li>
  *   <li>Ambiguous input is rejected outright rather than guessed at, because a guess still produces
  *       a syntactically valid number — belonging to someone else, who would then receive the 2FA
  *       code.</li>
@@ -51,27 +50,27 @@ class PhoneNumberNormalizerTestSuite {
      * registration started normalizing its input — so this is the shape the backfill has to handle.
      */
     @Test
-    @DisplayName("Normalizes a dashed US number to E.164 - [MEANT TO PASS]")
-    void normalize_dashedUsNumber_returnsE164() {
-        Optional<String> normalized = normalizer.normalize("571-285-6947");
+    @DisplayName("Normalizes a dashed Indian mobile number to E.164 - [MEANT TO PASS]")
+    void normalize_dashedIndianNumber_returnsE164() {
+        Optional<String> normalized = normalizer.normalize("98765-43210");
 
-        assertThat(normalized).contains("+15712856947");
+        assertThat(normalized).contains("+919876543210");
     }
 
     @Test
     @DisplayName("Normalizes parentheses, dots and spaces - [MEANT TO PASS]")
     void normalize_parenthesesDotsOrSurroundingSpaces_returnsE164() {
-        assertThat(normalizer.normalize("(571) 285-6947")).contains("+15712856947");
-        assertThat(normalizer.normalize("571.285.6947")).contains("+15712856947");
-        assertThat(normalizer.normalize("  571 285 6947  ")).contains("+15712856947");
+        assertThat(normalizer.normalize("(98765) 43210")).contains("+919876543210");
+        assertThat(normalizer.normalize("98765.43210")).contains("+919876543210");
+        assertThat(normalizer.normalize("  98765 43210  ")).contains("+919876543210");
     }
 
     @Test
     @DisplayName("Adds the missing plus to a country-coded number - [MEANT TO PASS]")
-    void normalize_elevenDigitsCarryingCountryCodeWithoutPlus_addsThePlus() {
-        Optional<String> normalized = normalizer.normalize("15712856947");
+    void normalize_twelveDigitsCarryingIndianCountryCodeWithoutPlus_addsThePlus() {
+        Optional<String> normalized = normalizer.normalize("919876543210");
 
-        assertThat(normalized).contains("+15712856947");
+        assertThat(normalized).contains("+919876543210");
     }
 
     /**
@@ -81,13 +80,13 @@ class PhoneNumberNormalizerTestSuite {
     @Test
     @DisplayName("Leaves an already-normalized number unchanged - [MEANT TO PASS]")
     void normalize_inputAlreadyInE164_returnsItUnchanged() {
-        Optional<String> normalized = normalizer.normalize("+15712856947");
+        Optional<String> normalized = normalizer.normalize("+919876543210");
 
-        assertThat(normalized).contains("+15712856947");
+        assertThat(normalized).contains("+919876543210");
     }
 
     /**
-     * The {@code +1} default applies only to bare ten-digit input; a number that states its own
+     * The {@code +91} default applies only to bare ten-digit input; a number that states its own
      * country code keeps it rather than being forced onto the US code.
      */
     @Test
@@ -121,7 +120,7 @@ class PhoneNumberNormalizerTestSuite {
     @Test
     @DisplayName("isValid returns true for a normalizable number and false otherwise - [MEANT TO PASS]")
     void isValid_normalizableAndUnnormalizableInput_returnsTrueThenFalse() {
-        assertThat(normalizer.isValid("571-285-6947")).isTrue();
+        assertThat(normalizer.isValid("98765 43210")).isTrue();
         assertThat(normalizer.isValid("nope")).isFalse();
     }
 }

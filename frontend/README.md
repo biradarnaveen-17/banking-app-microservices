@@ -17,7 +17,7 @@ The four backend services must already be running (see root README) — each has
 
 `/signup` (self-service registration) → `/login` (credentials + SMS 2FA) → `/dashboard` (accounts) → `/accounts/:id/transactions` → `/transfer` (internal + external, KYC-gated) → `/profile` (contact info + KYC status) → `/profile/alerts` (threshold + daily summary).
 
-Registering triggers a Kafka event that automatically provisions a `PENDING_VERIFICATION` profile and a `$0` checking account for the new user (requires `auth-service`, `profile-service`, and `account-service` all running, plus Kafka) — see the root README's [Frontend](../README.md#frontend) section.
+Registering triggers a Kafka event that automatically provisions a `PENDING_VERIFICATION` profile and a ₹0 checking account for the new user (requires `auth-service`, `profile-service`, and `account-service` all running, plus Kafka) — see the root README's [Frontend](../README.md#frontend) section.
 
 ## Testing
 

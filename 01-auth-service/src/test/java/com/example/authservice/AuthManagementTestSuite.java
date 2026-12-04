@@ -834,13 +834,13 @@ class AuthManagementTestSuite {
 
         mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"newuser\",\"password\":\"SecurePass123!\",\"phoneNumber\":\"(571) 285-6947\","
+                .content("{\"username\":\"newuser\",\"password\":\"SecurePass123!\",\"phoneNumber\":\"(98765) 43210\","
                         + "\"email\":\"newuser@example.com\"}"))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(savedUser.capture());
-        assertThat(savedUser.getValue().getPhoneNumber()).isEqualTo("+15712856947");
+        assertThat(savedUser.getValue().getPhoneNumber()).isEqualTo("+919876543210");
     }
 
     /**
@@ -891,11 +891,11 @@ class AuthManagementTestSuite {
     void register_phoneAlreadyRegistered_returns409AndSavesNothing() throws Exception {
         given(userRepository.existsByUsername("newuser")).willReturn(false);
         given(userRepository.existsByEmail("newuser@example.com")).willReturn(false);
-        given(userRepository.existsByPhoneNumber("+15712856947")).willReturn(true);
+        given(userRepository.existsByPhoneNumber("+919876543210")).willReturn(true);
 
         mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"newuser\",\"password\":\"SecurePass123!\",\"phoneNumber\":\"+15712856947\","
+                .content("{\"username\":\"newuser\",\"password\":\"SecurePass123!\",\"phoneNumber\":\"+919876543210\","
                         + "\"email\":\"newuser@example.com\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("That phone number is already registered"));
@@ -914,11 +914,11 @@ class AuthManagementTestSuite {
     void register_duplicatePhoneTypedInLocalFormat_returns409AndSavesNothing() throws Exception {
         given(userRepository.existsByUsername("newuser")).willReturn(false);
         given(userRepository.existsByEmail("newuser@example.com")).willReturn(false);
-        given(userRepository.existsByPhoneNumber("+15712856947")).willReturn(true);
+        given(userRepository.existsByPhoneNumber("+919876543210")).willReturn(true);
 
         mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"newuser\",\"password\":\"SecurePass123!\",\"phoneNumber\":\"(571) 285-6947\","
+                .content("{\"username\":\"newuser\",\"password\":\"SecurePass123!\",\"phoneNumber\":\"(98765) 43210\","
                         + "\"email\":\"newuser@example.com\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("That phone number is already registered"));
@@ -948,12 +948,12 @@ class AuthManagementTestSuite {
         User otherUser = mock(User.class);
         given(otherUser.getId()).willReturn(2L);
         given(userRepository.findById(1L)).willReturn(Optional.of(mockUser));
-        given(userRepository.findByPhoneNumber("+15712856947")).willReturn(Optional.of(otherUser));
+        given(userRepository.findByPhoneNumber("+919876543210")).willReturn(Optional.of(otherUser));
 
         mockMvc.perform(put("/api/v1/internal/users/1/phone-number")
                 .header(INTERNAL_TOKEN_HEADER, INTERNAL_TOKEN)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phoneNumber\":\"+15712856947\"}"))
+                .content("{\"phoneNumber\":\"+919876543210\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("That phone number is already registered"));
 
@@ -989,18 +989,18 @@ class AuthManagementTestSuite {
     @DisplayName("Internal Phone: Update Stores E.164 Regardless Of Typed Format - [MEANT TO PASS]")
     void updateInternalPhoneNumber_phoneTypedInLocalFormat_storesE164Number() throws Exception {
         given(userRepository.findById(1L)).willReturn(Optional.of(mockUser));
-        given(userRepository.findByPhoneNumber("+15712856947")).willReturn(Optional.empty());
+        given(userRepository.findByPhoneNumber("+919876543210")).willReturn(Optional.empty());
 
         mockMvc.perform(put("/api/v1/internal/users/1/phone-number")
                 .header(INTERNAL_TOKEN_HEADER, INTERNAL_TOKEN)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phoneNumber\":\"(571) 285-6947\"}"))
+                .content("{\"phoneNumber\":\"(98765) 43210\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.phoneNumber").value("+15712856947"));
+                .andExpect(jsonPath("$.phoneNumber").value("+919876543210"));
 
         // the response body could be normalised on the way out and still leave the typed value in
         // the row, so the setter call is what proves E.164 is what actually gets persisted
-        verify(mockUser).setPhoneNumber("+15712856947");
+        verify(mockUser).setPhoneNumber("+919876543210");
         verify(userRepository).save(mockUser);
     }
 
@@ -1019,7 +1019,7 @@ class AuthManagementTestSuite {
                 .content("{\"phoneNumber\":\"285-6947\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error")
-                        .value("Please enter a valid phone number, e.g. 571-285-6947 or +15712856947"));
+                        .value("Please enter a valid phone number, e.g. 98765-43210 or +919876543210"));
 
         verify(userRepository, never()).save(any(User.class));
     }
@@ -1068,7 +1068,7 @@ class AuthManagementTestSuite {
     void updateInternalPhoneNumber_missingInternalTokenHeader_returns401BeforeReachingRepository() throws Exception {
         mockMvc.perform(put("/api/v1/internal/users/1/phone-number")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phoneNumber\":\"+15712856947\"}"))
+                .content("{\"phoneNumber\":\"+919876543210\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").exists())
                 .andExpect(jsonPath("$.message").exists());
@@ -1103,7 +1103,7 @@ class AuthManagementTestSuite {
         String body = mockMvc.perform(put("/api/v1/internal/users/1/phone-number")
                 .header(INTERNAL_TOKEN_HEADER, "not-the-real-token")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phoneNumber\":\"+15712856947\"}"))
+                .content("{\"phoneNumber\":\"+919876543210\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").exists())
                 .andExpect(jsonPath("$.message").exists())
@@ -1135,14 +1135,14 @@ class AuthManagementTestSuite {
     @DisplayName("Internal Auth: Update With Correct Internal Token Still Saves The Number - [MEANT TO PASS]")
     void updateInternalPhoneNumber_correctInternalToken_returns200AndSaves() throws Exception {
         given(userRepository.findById(1L)).willReturn(Optional.of(mockUser));
-        given(userRepository.findByPhoneNumber("+15712856947")).willReturn(Optional.empty());
+        given(userRepository.findByPhoneNumber("+919876543210")).willReturn(Optional.empty());
 
         mockMvc.perform(put("/api/v1/internal/users/1/phone-number")
                 .header(INTERNAL_TOKEN_HEADER, INTERNAL_TOKEN)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phoneNumber\":\"+15712856947\"}"))
+                .content("{\"phoneNumber\":\"+919876543210\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.phoneNumber").value("+15712856947"));
+                .andExpect(jsonPath("$.phoneNumber").value("+919876543210"));
 
         verify(userRepository).save(mockUser);
     }

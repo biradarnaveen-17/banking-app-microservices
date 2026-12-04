@@ -26,9 +26,11 @@ describe('TransferComponent', () => {
       'transferExternal',
       'transferToRecipient',
       'previewRecipient',
+      'askTransactionHelp',
     ]);
     accountServiceSpy = jasmine.createSpyObj('AccountService', ['getAccounts']);
     accountServiceSpy.getAccounts.and.returnValue(of(mockAccounts));
+    transferServiceSpy.askTransactionHelp.and.returnValue(of({ reply: 'Use the recipient transfer option.' }));
 
     TestBed.configureTestingModule({
       imports: [TransferComponent],
@@ -68,6 +70,19 @@ describe('TransferComponent', () => {
     expect(accountServiceSpy.getAccounts).toHaveBeenCalled();
     const options = fixture.nativeElement.querySelectorAll('option');
     expect(Array.from(options).some((o) => (o as HTMLOptionElement).textContent?.includes('****1234'))).toBeTrue();
+  });
+
+  it('sends a transaction-help question and displays the assistant reply', () => {
+    const question = fixture.nativeElement.querySelector('#transaction-help-question') as HTMLTextAreaElement;
+    question.value = 'How do I pay another user?';
+    question.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    clickButtonContaining('Ask');
+    fixture.detectChanges();
+
+    expect(transferServiceSpy.askTransactionHelp).toHaveBeenCalledWith('How do I pay another user?');
+    expect(fixture.nativeElement.textContent).toContain('Use the recipient transfer option.');
   });
 
   describe('internal transfer (default tab)', () => {

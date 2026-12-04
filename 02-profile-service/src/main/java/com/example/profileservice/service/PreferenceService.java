@@ -29,7 +29,7 @@ public class PreferenceService {
 
     private static final BigDecimal DEFAULT_ALERT_THRESHOLD = new BigDecimal("100.00");
     private static final boolean DEFAULT_DAILY_SUMMARY_ENABLED = false;
-    private static final String DEFAULT_TIMEZONE = "UTC";
+    private static final String DEFAULT_TIMEZONE = "Asia/Kolkata";
 
     /**
      * Hour of day a daily summary is sent to a user who has never chosen one.
@@ -76,7 +76,7 @@ public class PreferenceService {
      *
      * @param userId never {@code null}; need not already have a preference row
      * @param dailySummaryEnabled stored as given
-     * @param timezone must be a resolvable IANA identifier such as {@code America/New_York}
+     * @param timezone must be a resolvable IANA identifier such as {@code Asia/Kolkata}
      * @param dailySummaryHour optional: {@code null} means "the caller did not mention the hour" and
      *     leaves whatever the user already chose in place, so a client that only knows how to send
      *     the toggle and the zone cannot silently move someone's send time
@@ -89,7 +89,7 @@ public class PreferenceService {
         try {
             ZoneId.of(timezone);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid timezone identifier. Use IANA formats like 'America/New_York'.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid timezone identifier. Use IANA formats like 'Asia/Kolkata'.");
         }
 
         UserPreferenceEntity entity = findOrCreateDefault(userId);

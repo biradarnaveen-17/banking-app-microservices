@@ -80,6 +80,8 @@ describe('HistoryComponent', () => {
     expect(text).toContain('Coffee Shop');
     expect(text).toContain('External Wire to Jane Doe');
     expect(text).toContain('PENDING_APPROVAL');
+    expect(text).toContain('₹7,500.00');
+    expect(text).toContain('₹4.50');
   });
 
   it('sorts the merged entries newest first', () => {

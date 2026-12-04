@@ -23,7 +23,7 @@
     </div>
   } @else {
     <div class="card table-card">
-      <app-table [columns]="columns" [rows]="transactions()" />
+      <app-table [columns]="columns" [rows]="displayRows()" />
     </div>
 
     <div class="pagination">

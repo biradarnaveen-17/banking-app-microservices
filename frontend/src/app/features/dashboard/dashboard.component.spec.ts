@@ -79,7 +79,7 @@ describe('DashboardComponent', () => {
     expect(text).toContain('CHECKING');
     expect(text).toContain('****1234');
     expect(text).toContain('ACTIVE');
-    expect(text).toContain('1204.55');
+    expect(text).toContain('₹1,204.55');
     expect(text).toContain('SAVINGS');
     expect(text).toContain('FROZEN');
   });

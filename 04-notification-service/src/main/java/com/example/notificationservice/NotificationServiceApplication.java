@@ -23,7 +23,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * <p>{@code @EnableScheduling} fixes a live bug rather than enabling a new feature.
  * {@code DailyBalanceSummaryJob} has carried a {@code @Scheduled} cron expression since it was
  * written, but with scheduling off nowhere in the context creates the background thread, so the
- * hourly sweep never fired in a real process. Tests did not catch it because they call
+ * scheduled sweep never fired in a real process. Tests did not catch it because they call
  * {@code processDailySummaries()} directly rather than waiting for a trigger. Removing this
  * annotation silently stops all daily summaries again.
  */

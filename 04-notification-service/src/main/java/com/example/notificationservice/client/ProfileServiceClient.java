@@ -66,7 +66,7 @@ public interface ProfileServiceClient {
     /**
      * Returns every user opted in to the daily summary, in any timezone.
      *
-     * <p>This is what the hourly sweep calls. Omitting the {@code timezone} query parameter means
+     * <p>This is what the scheduled sweep calls. Omitting the {@code timezone} query parameter means
      * "all zones" to profile-service; since the summary hour became per-user, any zone on earth may
      * be due in the current hour, so asking zone by zone would be roughly 600 HTTP calls to answer
      * what one call answers.

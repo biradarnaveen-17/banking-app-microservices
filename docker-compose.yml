@@ -1,7 +1,6 @@
-# local dev stack, spins up the shared infra all six services need without touching k8s at all
-# just run docker compose up and point each service's application.yml at localhost for these
+# Start the full local application with `docker compose up --build`, or use Start on this
+# Compose application in Docker Desktop after its first build.
 services:
-  # local postgres, one instance shared across every service for now, each service just uses its own tables
   postgres:
     image: postgres:15.4
     container_name: banking-postgres-local
@@ -13,10 +12,13 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - banking_postgres_data:/var/lib/postgresql/data
+      - banking_postgres_data_docker:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbadmin -d banking"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
-  # local kafka broker running in kraft mode, so there is no separate zookeeper container needed locally
-  # this is different from the helm values file which still uses zookeeper for the real cluster chart
   kafka:
     image: apache/kafka:3.7.0
     container_name: banking-kafka-local
@@ -24,30 +26,255 @@ services:
     environment:
       KAFKA_NODE_ID: 0
       KAFKA_PROCESS_ROLES: controller,broker
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
       KAFKA_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      # auto create topics on locally so I do not have to manually declare every topic while developing
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-      # replication factor of 1 since this is a single broker, would need to be higher in a real cluster
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
     ports:
       - "9092:9092"
     volumes:
       - banking_kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
 
-  # local redis for notification-service's caching, no password needed since this never leaves localhost
   redis:
     image: redis:7
     container_name: banking-redis-local
     restart: unless-stopped
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
-# named volumes so postgres and kafka data survive a container restart, not just a fresh container every time
+  auth-service:
+    build:
+      context: ./01-auth-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/banking
+      SPRING_DATASOURCE_USERNAME: dbadmin
+      SPRING_DATASOURCE_PASSWORD: localdevpassword
+      SPRING_FLYWAY_ENABLED: "false"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "8081:8080"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 120s
+
+  profile-service:
+    build:
+      context: ./02-profile-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/banking
+      SPRING_DATASOURCE_USERNAME: dbadmin
+      SPRING_DATASOURCE_PASSWORD: localdevpassword
+      SPRING_FLYWAY_ENABLED: "false"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APPLICATION_CLIENT_AUTH_SERVICE_URL: http://auth-service:8080
+    ports:
+      - "8082:8080"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 120s
+
+  account-service:
+    build:
+      context: ./03-account-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      profile-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/banking
+      SPRING_DATASOURCE_USERNAME: dbadmin
+      SPRING_DATASOURCE_PASSWORD: localdevpassword
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APPLICATION_CLIENT_PROFILE_SERVICE_URL: http://profile-service:8080
+    ports:
+      - "8083:8080"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 120s
+
+  transaction-service:
+    build:
+      context: ./03-transaction-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      profile-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/banking
+      SPRING_DATASOURCE_USERNAME: dbadmin
+      SPRING_DATASOURCE_PASSWORD: localdevpassword
+      SPRING_FLYWAY_OUT_OF_ORDER: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APPLICATION_CLIENT_ACCOUNT_SERVICE_URL: http://account-service:8080
+      APPLICATION_CLIENT_PROFILE_SERVICE_URL: http://profile-service:8080
+      APPLICATION_CLIENT_AUTH_SERVICE_URL: http://auth-service:8080
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      NVIDIA_API_BASE_URL: ${NVIDIA_API_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3.5-lightning-30b-a3b}
+    ports:
+      - "8084:8080"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 120s
+
+  notification-service:
+    build:
+      context: ./04-notification-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      profile-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/banking
+      SPRING_DATASOURCE_USERNAME: dbadmin
+      SPRING_DATASOURCE_PASSWORD: localdevpassword
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PROFILE_SERVICE_URL: http://profile-service:8080
+      ACCOUNT_SERVICE_URL: http://account-service:8080
+      AUTH_SERVICE_URL: http://auth-service:8080
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-logging}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-}
+      TWILIO_FROM_EMAIL: ${TWILIO_FROM_EMAIL:-}
+      TWILIO_FROM_NAME: ${TWILIO_FROM_NAME:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-logging}
+      TEXTBELT_KEY: ${TEXTBELT_KEY:-textbelt}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+    ports:
+      - "8085:8080"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 120s
+
+  audit-service:
+    build:
+      context: ./05-audit-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/banking
+      SPRING_DATASOURCE_USERNAME: dbadmin
+      SPRING_DATASOURCE_PASSWORD: localdevpassword
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "8086:8080"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 120s
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      profile-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      audit-service:
+        condition: service_healthy
+    ports:
+      - "4200:4200"
+
 volumes:
-  banking_postgres_data:
+  banking_postgres_data_docker:
   banking_kafka_data:

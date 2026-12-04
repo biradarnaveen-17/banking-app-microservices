@@ -65,4 +65,17 @@ describe('TransferService', () => {
 
     expect(result).toEqual(mockResponse);
   });
+
+  it('posts transaction-help questions to the authenticated transaction service', () => {
+    let result: { reply: string } | undefined;
+
+    service.askTransactionHelp('How do I pay another user?').subscribe((response) => (result = response));
+
+    const req = httpMock.expectOne(`${environment.transactionApiUrl}/help/chat`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ message: 'How do I pay another user?' });
+    req.flush({ reply: 'Use To Someone Else and look up the recipient first.' });
+
+    expect(result?.reply).toContain('look up the recipient');
+  });
 });

@@ -2,6 +2,17 @@
 spring:
   application:
     name: 04-notification-service
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
   datasource:
     url: jdbc:postgresql://localhost:5432/banking
     username: dbadmin
@@ -72,18 +83,19 @@ sms:
 # the rest, which makes this the one provider setting that matters - if email is misconfigured,
 # nobody can log in, not just nobody gets their morning summary.
 #
-#   logging  - no credentials, logs instead of sending (default in this dev profile only)
+#   logging  - no credentials, logs metadata instead of sending (default in this dev profile only)
+#   smtp     - authenticated SMTP with STARTTLS (for example Gmail)
 #   twilio   - real delivery via Twilio Email (POST https://comms.twilio.com/v1/Emails)
 #   sendgrid - real delivery via the classic SendGrid v3 API
 #
-# The two real options are different products with different credentials, which is the whole reason
+# The real providers use different products and credentials, which is the whole reason
 # both clients exist. Twilio Email reuses the sms.twilio.* account SID and auth token above, so it
 # needs no new secret - only a verified sender. SendGrid is a separate API with its own key, and its
 # single-sender verification works without DNS access, which is why it, not Twilio Email, is the one
 # prod actually runs on (see application-prod.yml, where sendgrid is the default).
 #
-# Local dev stays on "logging": a 2FA code printed in the console is easier to work with than one
-# waiting in an inbox, and it keeps a checkout with no credentials at all fully able to log in.
+# Local dev stays on "logging" unless a real provider is explicitly selected. SMTP credentials are
+# required only when email.provider=smtp.
 email:
   provider: ${EMAIL_PROVIDER:logging}
   twilio:

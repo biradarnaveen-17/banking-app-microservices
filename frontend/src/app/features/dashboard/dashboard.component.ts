@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { extractApiError } from '../../core/api-error';
+import { formatInr } from '../../core/india-format';
 import { AccountService } from '../../core/services/account.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { AccountOverview, AccountType } from '../../core/models/account.models';
@@ -40,6 +41,12 @@ export class DashboardComponent implements OnInit {
   ];
 
   readonly accounts = signal<AccountOverview[]>([]);
+  readonly displayAccounts = computed(() =>
+    this.accounts().map((account) => ({
+      ...account,
+      availableBalance: formatInr(account.availableBalance),
+    })),
+  );
   readonly loading = signal(false);
   readonly error = signal(false);
 
@@ -95,7 +102,7 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  onRowClick(row: AccountOverview): void {
+  onRowClick(row: Pick<AccountOverview, 'accountId'>): void {
     this.router.navigate(['/accounts', row.accountId, 'transactions']);
   }
 
@@ -134,7 +141,7 @@ export class DashboardComponent implements OnInit {
         this.accounts.update((accounts) =>
           accounts.map((a) => (a.accountId === updated.accountId ? updated : a)),
         );
-        this.depositSuccess.set(`Deposited $${amountNum.toFixed(2)} successfully.`);
+        this.depositSuccess.set(`Deposited ${formatInr(amountNum)} successfully.`);
         this.depositAmount.set('');
       },
       error: (error: unknown) => {

@@ -13,7 +13,7 @@ import { NavComponent } from '../../shared/nav/nav.component';
 import { InputComponent } from '../../shared/input/input.component';
 
 // Permissive on purpose: the backend normalizes whatever is typed into E.164 before storing it, so
-// "(571) 285-6947" and "+1 571 285 6947" are both fine here. This only catches input that plainly
+// "(98765) 43210" and "+91 98765 43210" are both fine here. This only catches input that plainly
 // isn't a phone number; profile-service returns a specific message if it can't resolve one.
 const PHONE_PATTERN = /^[+()\-.\s0-9]{7,20}$/;
 
@@ -94,7 +94,7 @@ export class ProfileComponent implements OnInit {
     this.legalName.set(info.legalName ?? '');
     // Already ISO yyyy-MM-dd, which is exactly what <input type="date"> wants.
     this.dateOfBirth.set(info.dateOfBirth ?? '');
-    // Comes back in E.164 ("+15712856947"), which PHONE_PATTERN accepts, so it round-trips unedited.
+    // Comes back in E.164 ("+919876543210"), which PHONE_PATTERN accepts, so it round-trips unedited.
     this.phoneNumber.set(info.phoneNumber ?? '');
     this.addressLine1.set(info.addressLine1 ?? '');
     this.addressLine2.set(info.addressLine2 ?? '');
@@ -133,7 +133,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     if (!PHONE_PATTERN.test(this.phoneNumber())) {
-      this.validationError.set('Please enter a valid phone number (e.g. 571-285-6947 or +15712856947).');
+      this.validationError.set('Please enter a valid phone number (e.g. 98765-43210 or +919876543210).');
       return;
     }
     if (!this.addressLine1() || !this.city() || !this.state() || !this.zipCode()) {

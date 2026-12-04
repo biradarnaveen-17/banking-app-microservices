@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { extractApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
@@ -16,7 +16,7 @@ const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 @Component({
   selector: 'app-signup',
   standalone: true,
-  imports: [FormsModule, InputComponent, ButtonComponent, AlertBannerComponent],
+  imports: [FormsModule, RouterLink, InputComponent, ButtonComponent, AlertBannerComponent],
   templateUrl: './signup.component.html',
   styleUrl: './signup.component.css',
 })

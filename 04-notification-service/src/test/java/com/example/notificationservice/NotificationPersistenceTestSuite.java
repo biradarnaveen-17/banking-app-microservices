@@ -539,7 +539,7 @@ class NotificationPersistenceTestSuite {
                 42L, 990013400L, 770015570L, new BigDecimal("1000.00"), UUID.randomUUID()));
 
         String message = capturedMessage();
-        assertThat(message).contains("$1,000.00");
+        assertThat(message).contains("₹1,000.00");
         assertThat(message).contains("........3400");
         assertThat(message).contains("........5570");
         assertThat(message).contains("Mark");

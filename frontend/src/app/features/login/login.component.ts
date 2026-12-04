@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -102,7 +103,7 @@ export class LoginComponent implements OnDestroy {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.authService.verifyTwoFa({ code: this.code() }).subscribe({
+    this.authService.verifyTwoFa({ code: this.code().trim() }).subscribe({
       next: () => {
         this.loading.set(false);
         // Stop before navigating: once the user is on the dashboard the countdown is meaningless,
@@ -110,9 +111,22 @@ export class LoginComponent implements OnDestroy {
         this.stopCountdown();
         this.router.navigate(['/dashboard']);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.loading.set(false);
-        this.errorMessage.set('Invalid verification code. Please try again.');
+        if (error instanceof HttpErrorResponse && error.status === 410) {
+          this.now.set(Date.now());
+          this.codeExpiresAt.set(0);
+          this.errorMessage.set('That code has expired. Request a new one.');
+        } else if (error instanceof HttpErrorResponse && error.status === 429) {
+          this.errorMessage.set('Too many incorrect attempts. Log in again to get a new code.');
+        } else if (
+          error instanceof HttpErrorResponse &&
+          (error.error?.reason === 'NO_CODE' || error.status === 404)
+        ) {
+          this.errorMessage.set('That code is no longer available. Request a new one.');
+        } else {
+          this.errorMessage.set('Invalid verification code. Please try again.');
+        }
       },
     });
   }

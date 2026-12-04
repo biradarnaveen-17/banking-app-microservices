@@ -135,7 +135,7 @@ public class AuthController {
                     .orElse(null);
             if (normalizedPhone == null) {
                 return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Please enter a valid phone number, e.g. 571-285-6947 or +15712856947"));
+                        .body(Map.of("error", "Please enter a valid phone number, e.g. 98765-43210 or +919876543210"));
             }
             if (userRepository.existsByPhoneNumber(normalizedPhone)) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)

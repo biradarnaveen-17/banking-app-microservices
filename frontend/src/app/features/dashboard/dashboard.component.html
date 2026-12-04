@@ -24,7 +24,7 @@
     </div>
   } @else {
     <div class="card">
-      <app-table [columns]="columns" [rows]="accounts()" (rowClick)="onRowClick($event)" />
+      <app-table [columns]="columns" [rows]="displayAccounts()" (rowClick)="onRowClick($event)" />
     </div>
   }
 </div>
@@ -41,7 +41,7 @@
     </div>
     <app-input
       id="depositAmount"
-      label="Amount"
+      label="Amount (₹)"
       [ngModel]="depositAmount()"
       (ngModelChange)="depositAmount.set($event)"
       name="depositAmount"

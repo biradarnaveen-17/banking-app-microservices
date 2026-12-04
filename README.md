@@ -96,51 +96,44 @@ This system was implemented against 10 functional-requirement documents (FR1–F
 
 **Pages:** `/signup` (self-service registration) → `/login` (credentials + emailed 2FA code) → `/dashboard` (account list, plus opening a further account and adding funds — both KYC-gated) → `/accounts/:id/transactions` (paginated history) → `/transfer` (own-account transfers, paying another user by account number, and external wire — all KYC-gated) → `/history` (ledger entries and wires merged, filterable) → `/notifications` (delivered alert log) → `/profile` (identity verification, KYC status, account number/IBAN/SWIFT to receive money) → `/profile/alerts` (threshold + daily summary).
 
-**Registration provisioning:** `POST /api/v1/auth/register` (or the `/signup` page) creates the auth-service credentials, then publishes a `user-events` Kafka event that `profile-service` and `account-service` each consume independently to provision their own initial row — a `PENDING_VERIFICATION` profile and a `$0` `CHECKING` account — so a freshly-registered user has a usable (if empty) dashboard and KYC status immediately, no manual seeding required. That starter account comes from the Kafka listener, not the self-service open-account path, so it is deliberately outside the KYC gate — otherwise a brand-new user would be verified-gated out of the very account they need in order to get verified. See [Identity verification (KYC)](#identity-verification-kyc) below for how a user gets verified so the rest unlocks.
+**Registration provisioning:** `POST /api/v1/auth/register` (or the `/signup` page) creates the auth-service credentials, then publishes a `user-events` Kafka event that `profile-service` and `account-service` each consume independently to provision their own initial row — a `PENDING_VERIFICATION` profile and a ₹0 `CHECKING` account — so a freshly-registered user has a usable (if empty) dashboard and KYC status immediately, no manual seeding required. That starter account comes from the Kafka listener, not the self-service open-account path, so it is deliberately outside the KYC gate — otherwise a brand-new user would be verified-gated out of the very account they need in order to get verified. See [Identity verification (KYC)](#identity-verification-kyc) below for how a user gets verified so the rest unlocks.
+
+**India regional defaults:** monetary values are treated as INR and displayed with Indian digit grouping; dates use the Indian English locale, and amounts are not converted from another currency. Ten-digit phone numbers are assumed to be Indian and stored in E.164 format with `+91` (international numbers should include `+` and their country code). New daily-summary preferences use `Asia/Kolkata`; the scheduler checks at 15-minute intervals so India’s half-hour offset is respected.
 
 Registration rejects a username, email address or phone number already registered to somebody else with a `409`; all three are unique columns on `users`. The email check is the one now carrying the security weight, because the address is what receives that account's 2FA codes — letting two users share one hands the second of them the keys to the first one's login. The phone number stays unique too: it is still the account's contact number and the fallback destination if SMS delivery is ever switched back on, and a shared number would put us straight back in that position.
 
 ## Running this project
 
-**Prerequisites:** Docker Desktop running, Java 17 (JDK), and ports `5432`, `9092`, `6379`, and `8081`-`8086` free. No `.env` file or secrets setup needed — each service's `application.yml` already has dev-profile defaults that match `docker-compose.yml`, so this runs with zero configuration.
+**Prerequisites:** Docker Desktop running and ports `5432`, `6379`, `9092`, `4200`, and `8081`-`8086` available. Java and Maven are not needed to run the Docker stack.
 
-**1. Clone and start the infra stack** (Postgres, Kafka in KRaft mode, Redis) from the repo root:
+**Start the whole application:** from Docker Desktop, build/start the `banking-app-microservices` Compose application. On the first run, use **Build** and then **Start**; after that, Docker Desktop's **Start** button starts the full stack. You can also launch or rebuild it from the repository root:
 
 ```bash
-git clone <this-repo-url>
-cd my-banking-project
-docker-compose up -d
+docker compose up --build -d
 ```
 
-**2. Start each service**, one per terminal, from that service's own directory (Windows: use `mvnw.cmd spring-boot:run` instead of `./mvnw spring-boot:run`):
+Open the frontend at [http://localhost:4200](http://localhost:4200). Docker Compose builds the six Spring services and Angular container, starts Postgres, Kafka, and Redis, and waits for health checks before starting dependent services in order. The backend containers use Compose service names for internal connections; the browser uses the published `localhost` ports.
 
-| # | Directory | Command | Port |
-|---|---|---|---|
-| 1 | `01-auth-service` | `./mvnw spring-boot:run` | 8081 |
-| 2 | `02-profile-service` | `./mvnw spring-boot:run` | 8082 |
-| 3 | `03-account-service` | `./mvnw spring-boot:run` | 8083 |
-| 4 | `03-transaction-service` | `./mvnw spring-boot:run` | 8084 |
-| 5 | `04-notification-service` | `./mvnw spring-boot:run` | 8085 |
-| 6 | `05-audit-service` | `./mvnw spring-boot:run` | 8086 |
+The Docker stack uses a new Postgres volume so it can start with a clean schema. The previous Postgres volume is left untouched, but its data is not shown in this new database; register users again in the Docker stack if needed. Do not remove the old volume until you have confirmed you no longer need its data.
 
-`transaction-service` and `notification-service` call `account-service`/`profile-service` internally, so it's cleanest to start those two first — but since those are just REST calls, starting all six in any order works too as long as they're all up before you exercise the API.
+The `.env` file is optional and is read by Docker Compose. To enable the transaction-help chatbot, copy `.env.example` to `.env` and set `NVIDIA_API_KEY` there. The key is passed only to `transaction-service`, not baked into an image or sent to the frontend. Email delivery defaults to `logging`; configure an email provider in `.env` if you want to receive 2FA codes and alerts by email. For subsequent starts, use Docker Desktop's **Start** button; to rebuild after changing source, run `docker compose up --build -d`.
 
-**3. Verify it's working** — open any of the Swagger UIs below and try an endpoint (e.g. `POST /api/v1/auth/login` on the auth-service docs).
+To stop the stack, use Docker Desktop's **Stop** button or run `docker compose down`. The named Postgres and Kafka volumes preserve data across stops. `docker compose down -v` deletes the new Docker stack volumes, but does not delete the previous Postgres volume.
 
-**4. Run the backend tests** for any service:
+**Run the backend tests** for any service:
 
 ```bash
 ./mvnw test                    # run from inside any one service's directory
 ```
 
-**5. Create a test user** — register via `POST /api/v1/auth/register` (or the frontend's `/signup` page) with `{"username", "password", "phoneNumber", "email"}`. This is the preferred path: it also publishes the `user-events` Kafka event that provisions a `PENDING_VERIFICATION` profile and a `$0` checking account (with its own IBAN) automatically (see [Frontend](#frontend) above) — `auth-service`, `profile-service`, and `account-service` all need to be running for that to happen. Give each test user a distinct email address and phone number: usernames, emails and phone numbers are all unique, so reusing either from an earlier test user comes back as a `409` rather than creating the account. The email matters most — it is where that user's 2FA codes go.
+**Create a test user** — register via `POST /api/v1/auth/register` (or the frontend's `/signup` page) with `{"username", "password", "phoneNumber", "email"}`. This is the preferred path: it also publishes the `user-events` Kafka event that provisions a `PENDING_VERIFICATION` profile and a ₹0 checking account (with its own IBAN) automatically (see [Frontend](#frontend) above) — `auth-service`, `profile-service`, and `account-service` all need to be running for that to happen. Give each test user a distinct email address and phone number: usernames, emails and phone numbers are all unique, so reusing either from an earlier test user comes back as a `409` rather than creating the account. The email matters most — it is where that user's 2FA codes go.
 
 If you'd rather skip the API and insert a user directly into Postgres (bcrypt hash below is for password `Password123!`), note that this bypasses the `user-events` publish entirely — you'll need to seed `user_profiles`/`accounts` rows yourself too:
 
 ```bash
 docker exec banking-postgres-local psql -U dbadmin -d banking -c "
 INSERT INTO users (username, password, phone_number, email, totp_enabled)
-VALUES ('e2etest', '\$2b\$10\$FQ/4MWYZrC9XB.zJl1TFuemdJY2lMP7hFzpdHAkweAHHhZP2UBKme', '+15551234567', 'e2etest@example.com', false);
+VALUES ('e2etest', '\$2b\$10\$FQ/4MWYZrC9XB.zJl1TFuemdJY2lMP7hFzpdHAkweAHHhZP2UBKme', '+919876543210', 'e2etest@example.com', false);
 "
 ```
 
@@ -148,14 +141,14 @@ Fill in `email` even for a throwaway user — it is the column 2FA codes are del
 
 Either way, KYC starts out `PENDING_VERIFICATION`, and transfers, opening a further account and adding funds are all gated on it — fill in the verification form on `/profile` to get approved (see [Identity verification (KYC)](#identity-verification-kyc)), or update `user_profiles` directly. The starter account itself arrives regardless, so an unverified user still has something to look at. To test paying another user you need **two** verified users: the recipient's own verification is checked as well as the sender's.
 
-**Getting past 2FA locally.** First login from a new browser is a 2FA challenge, and the code is emailed rather than texted: `auth-service` mints it, publishes it on `notification-events`, and `notification-service` delivers it to the address on the user's `users` row. The code is never handed back over the API — the `202` from `POST /api/v1/auth/login` carries only `{"status": "2FA_REQUIRED", "pre_auth_token": "...", "expires_in_seconds": 180}` — so getting in locally means actually reading the code somewhere. Two ways, easiest first:
+**Getting past 2FA locally.** First login from a new browser is a 2FA challenge, and the code is emailed rather than texted: `auth-service` mints it, publishes it on `notification-events`, and `notification-service` delivers it to the address on the user's `users` row. The code is never handed back over the API — the `202` from `POST /api/v1/auth/login` carries only `{"status": "2FA_REQUIRED", "pre_auth_token": "...", "expires_in_seconds": 180}`. The default `logging` provider records delivery metadata only; configure a real provider such as Gmail SMTP to receive the code. Another option for scripted/E2E runs is to skip the challenge with a recognized device:
 
-1. **Read it out of the log (recommended).** With `notification-service` running and `email.provider` left at its `logging` default, the code is written to that service's console instead of being mailed. No credentials, no mailbox, and you get to watch the whole Kafka path run. It does mean `notification-service` and Kafka have to be up: there is no longer a shortcut that skips them.
+1. **Configure email delivery.** Follow [Sending a real email locally](#sending-a-real-email-locally) to set up SMTP or another provider.
 2. **Skip 2FA altogether.** Insert a `recognized_devices` row for that user (`device_hash` = base64(SHA-256(raw-device-id))) and send that raw value as a `Device-ID` cookie on login. Handy for scripted/E2E runs where you don't want a challenge at all.
 
 **The code expires, and the login screen says so.** A code is good for three minutes — `application.security.two-factor.code-ttl-seconds` in `auth-service`, default `180`. That one number is the row's `expires_at`, the `expires_in_seconds` the API returns, and the value that rides along on the Kafka event so the email and the on-screen countdown agree. The 2FA screen counts down from it and, at `0:00`, swaps in a **Resend** button: `POST /api/v1/auth/verify-2fa/resend` mints a fresh code and reissues the pre-auth token, since the original is only good for five minutes and a user waiting on a second code would otherwise end up holding a live code and a dead session. Resending within 30 seconds of the current code is a `429` with `retry_after_seconds`. Submitting a lapsed code is a `410`, distinct from the `401` a simply wrong one gets, so the screen can tell the user to request a new code rather than to retype the old one.
 
-**Sending a real email locally.** Register the test user with an address you can actually read, then point `email.provider` at `sendgrid` and supply the key (see [Notification providers](#notification-providers) for the variables and the safety notes). One wrinkle worth stating plainly: Spring Boot does **not** read `.env` — filling that file in and running `./mvnw spring-boot:run` changes nothing, and the service quietly keeps logging instead of sending. The variables have to be in the shell's own environment first:
+**Sending a real email locally.** Register the test user with an address you can actually read, then configure an email provider (see [Notification providers](#notification-providers) for Gmail SMTP and other options). Spring Boot does **not** read `.env` — filling that file in and running `./mvnw spring-boot:run` changes nothing. The variables have to be in the shell's own environment first:
 
 ```bash
 # Git Bash / macOS / Linux, from the repo root
@@ -199,7 +192,7 @@ account and adding funds**. Taking money in is as much a know-your-customer mome
 and gating one without the other just meant an unverified identity could still put money into the
 bank and then wait. The one deliberate exception is the starter account a brand-new user is given at
 registration: that is built directly by `account-service`'s `user-events` Kafka listener, which never
-goes through the self-service path, so a `PENDING_VERIFICATION` user still gets their `$0` checking
+goes through the self-service path, so a `PENDING_VERIFICATION` user still gets their ₹0 checking
 account and a dashboard to log into. Gating that would have been circular.
 
 A user verifies themselves by submitting the identity form on `/profile` — full legal name, date of
@@ -252,6 +245,27 @@ longer receive funds the wire is reversed and refunded to the sender rather than
 sitting in `PENDING_APPROVAL`, and the audit trail records the reviewer's actual `APPROVED` verdict
 separately from the receiving-side reason the money went back.
 
+### Transaction-help chatbot
+
+The Transfer page includes an optional NVIDIA Nemotron assistant for explaining transfer options,
+KYC requirements, and statuses. It is guidance-only: it cannot submit or approve a transfer, and
+the transfer form remains the only way to initiate one. Do not enter passwords, verification codes,
+or full account numbers into the chat. The backend limits each question to 1,000 characters and does
+not log prompts or the NVIDIA key.
+
+Add your key to the **repo-root `.env`** (the ignored file, not `.env.example`):
+
+```dotenv
+NVIDIA_API_KEY=your_nvidia_api_key
+```
+
+Then restart `transaction-service` with the `.env` variables loaded into its process environment.
+Spring Boot does not load `.env` by itself; use the PowerShell environment-loading snippet below,
+then start the service from that same PowerShell session. The key stays on the backend and is never
+added to Angular. Until configured, the rest of the banking app works normally and the chatbot
+reports that it is unavailable. The default model is `nvidia/nemotron-3.5-lightning-30b-a3b`;
+override it with `NVIDIA_MODEL` if your NVIDIA account exposes a different model.
+
 ### Notification providers
 
 Every notification this system sends — 2FA codes included — now goes out over **email**, through
@@ -262,7 +276,7 @@ ambiguity about which one is live.
 
 | Property | Values | Delivers |
 |---|---|---|
-| `email.provider` | `logging` (default), `sendgrid`, `twilio` | **2FA codes**, balance summaries, transaction alerts, profile security notices |
+| `email.provider` | `logging` (default), `smtp`, `sendgrid`, `twilio` | **2FA codes**, balance summaries, transaction alerts, profile security notices |
 | `sms.provider` | `logging` (default), `textbelt`, `twilio` | Nothing, currently — the SMS path is dormant (see below) |
 
 **Why one channel.** 2FA used to be the one thing that went by SMS, which meant the project needed
@@ -282,8 +296,11 @@ property with no caller touched — and keeping them means switching a channel b
 change rather than a rewrite. What has changed is that nothing routes 2FA to them any more; they are
 dormant, not dead.
 
-The two real email options are different products, which is why both clients exist:
+The real email options are different products, which is why each has its own client:
 
+- **`smtp`** — authenticated SMTP with STARTTLS. For Gmail, enable 2-Step Verification and create
+  an app password in your Google Account; use the Gmail address as `SMTP_USERNAME` and the app
+  password as `SMTP_PASSWORD`. The default server is `smtp.gmail.com:587`.
 - **`sendgrid`** — the classic SendGrid v3 API, and the intended provider. Single-sender
   verification works without DNS access, so it can be stood up on an address you already control,
   which is what makes it practical for a project without a domain to authenticate.
@@ -297,6 +314,10 @@ To send for real, copy the template and fill in your credentials:
 ```bash
 cp .env.example .env      # .env is gitignored; .env.example holds variable names only
 ```
+
+For Gmail SMTP, set `EMAIL_PROVIDER=smtp`, `SMTP_USERNAME` to your Gmail address, and
+`SMTP_PASSWORD` to a newly-created Google app password in `.env`. Do not use your normal Google
+password, and do not share the app password in chat or commit it.
 
 Then load it before starting `notification-service`:
 
@@ -316,10 +337,9 @@ Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object {
 Every credential is read from an environment variable with a blank fallback, so they are never
 written into a tracked file. **Do not replace the `${VAR:}` placeholders in `application.yml` with
 literal values** — that file is committed, and anything that reaches git stays in the history even
-after it's deleted. A leaked SendGrid API key (or Twilio auth token) can be used to send mail billed
-to your account, and mail sent from your verified sender address — rotate it in the provider's
-console immediately if that happens. That key now also carries login codes, so treat it as an auth
-credential rather than a marketing one.
+after it's deleted. A leaked provider credential can be used to send mail from your account — revoke and replace it in
+the provider's console immediately if that happens. These credentials now also carry login codes,
+so treat them as authentication secrets.
 
 Credentials have no defaults on purpose: a real provider selected with a blank credential fails at
 startup naming the missing property, rather than silently dropping notifications.
@@ -363,14 +383,15 @@ have meant two mechanisms competing to answer the same question — an override 
 onto one hour would defeat the point of letting them choose. To watch the scheduled path run without
 waiting for morning, use the manual trigger below, which skips the hour check entirely.
 
-Whole hours only: the job is driven by an hourly cron, so a half-hour zone such as India cannot be
-served a `:30` slot no matter what is stored.
+The job checks every 15 minutes and sends only when a user's local clock is at the start of their
+chosen hour. This supports India Standard Time's half-hour offset without sending summaries twice
+during the selected hour.
 
 For an immediate check, trigger it directly:
 
 ```bash
 # One timezone, right now - skips the hour check entirely
-curl -X POST "http://localhost:8085/api/v1/internal/notifications/daily-summary/run?timezone=America/New_York" \
+curl -X POST "http://localhost:8085/api/v1/internal/notifications/daily-summary/run?timezone=Asia/Kolkata" \
   -H "X-Internal-Token: local-dev-internal-token"
 
 # Or the exact sweep the scheduler would run
@@ -399,12 +420,12 @@ Terraform (`terraform/`) defines the target AWS footprint (VPC, RDS Postgres, EK
 
 Being upfront about what's intentionally not production-complete:
 
-- **Notification providers default to logging.** Real delivery is wired and ready — SendGrid (or Twilio Email) for everything, including 2FA codes — but `email.provider` defaults to `logging` so the project runs with zero credentials. Set it to `sendgrid` and supply the key (see [Notification providers](#notification-providers) above) to send for real. In the default state the code is logged rather than mailed, so local login means reading it off `notification-service`'s console — nothing returns it over the API any more, in any profile.
+- **Notification providers default to logging.** Real delivery is wired and ready — Gmail SMTP, SendGrid, or Twilio Email for everything, including 2FA codes — but `email.provider` defaults to `logging` so the project runs with zero credentials. In that default state the service records delivery metadata only; it does not send or log the code. Configure a real provider (see [Notification providers](#notification-providers)) to receive login codes by email.
 - **Email is now a single point of failure for login.** Consolidating on one provider bought simplicity at the cost of a channel with no fallback: if SendGrid is down, or the message lands in spam, or the user's `email` column is null, there is no second route to that user's 2FA code and they cannot log in from an unrecognised device. The dormant SMS clients are the obvious fallback and a real deployment should wire one — code that picks a channel per user, or falls back after a failed dispatch, isn't written yet.
 - **Email sends are fire-and-forget.** Both providers answer `202 Accepted`, which means queued, not delivered. SendGrid's per-message outcome only arrives via its Event Webhook, and Twilio Email's via polling the `operationLocation` the client logs — neither is implemented, so a message accepted by the provider and then bounced is recorded `SENT` here. That mattered less when this only covered alerts; now that a login code rides the same path, `SENT` genuinely does not mean the user received it.
-- **The daily summary has no distributed lock.** `k8s/07-notification-service.yaml` pins `replicas: 1` precisely because a second replica would run the same hourly sweep and double-send. Scaling that deployment out needs ShedLock or equivalent first.
+- **The daily summary has no distributed lock.** `k8s/07-notification-service.yaml` pins `replicas: 1` precisely because a second replica would run the same 15-minute sweep and double-send. Scaling that deployment out needs ShedLock or equivalent first.
 - **No role-based authorization system yet.** Profile-service's admin KYC-override endpoint requires `ADMIN`/`COMPLIANCE_OFFICER` roles, but nothing in the system currently grants roles to a user — that endpoint is reachable in code but not yet in a real deployment.
-- **Kafka-provisioned profiles/accounts are minimal.** The `user-events` consumer in `profile-service`/`account-service` (see [Frontend](#frontend) above) only sets the bare minimum — a `PENDING_VERIFICATION` profile with no address, and a single `$0` checking account. If Kafka is down when a user registers, they end up with credentials but no profile/account until manually backfilled (no dead-letter/retry queue yet, just a logged error). They aren't stranded — the KYC status lookup provisions a profile row on read, and once verified they can open an account through the self-service path — but the starter account they should have had never arrives on its own.
+- **Kafka-provisioned profiles/accounts are minimal.** The `user-events` consumer in `profile-service`/`account-service` (see [Frontend](#frontend) above) only sets the bare minimum — a `PENDING_VERIFICATION` profile with no address, and a single ₹0 checking account. If Kafka is down when a user registers, they end up with credentials but no profile/account until manually backfilled (no dead-letter/retry queue yet, just a logged error). They aren't stranded — the KYC status lookup provisions a profile row on read, and once verified they can open an account through the self-service path — but the starter account they should have had never arrives on its own.
 - **The phone-number write-through isn't a distributed transaction.** `profile-service` updates `auth-service` first and then saves its own mirror row, precisely so a rejected number never reaches KYC approval. The cost is the opposite ordering risk: if the local save or the Kafka publish fails afterwards, `profile-service` rolls back while `auth-service` has already accepted the new number, so the mirror is briefly stale against the authoritative copy. Re-submitting the form reconciles it, and the pre-fill reads the authoritative copy so the user is shown the number that actually matters — but there's no outbox or compensating write behind it yet. The stakes here dropped when 2FA moved to email: a stale mirror is now a wrong contact number rather than login codes going to an address nobody is watching.
 - **Recipient KYC only reaches this platform's users.** A wire to an IBAN that doesn't resolve to a local account is sent without any check on who receives it, which is correct — there is no user to look up and no basis to verify another bank's customer — but it does mean the recipient gate is a same-platform guarantee, not a general one.
 - **The internal service token is one shared static secret.** Every service authenticates every other with the same value, so it identifies "something inside the deployment" and not which caller — there is no per-service identity, no rotation story beyond restarting all five with a new value, and no mTLS. It also ships with a working dev default (`local-dev-internal-token`) so local runs need no setup, which means an environment that forgets to set `INTERNAL_SERVICE_TOKEN` is protected by a secret published in this README.

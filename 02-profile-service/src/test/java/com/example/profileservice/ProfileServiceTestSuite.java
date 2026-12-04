@@ -698,10 +698,10 @@ class ProfileServiceTestSuite {
     @DisplayName("Block: Stored Phone Number Is The E.164 Value auth-service Returned - [MEANT TO PASS]")
     void updateContactInfo_authServiceEchoesBackANormalizedNumber_storesThatE164ValueNotTheInput() throws Exception {
         given(userProfileRepository.findById(100L)).willReturn(Optional.of(mockUser));
-        willReturn(new AuthServiceClient.PhoneNumberResponse("+15712856947"))
+        willReturn(new AuthServiceClient.PhoneNumberResponse("+919876543210"))
                 .given(authServiceClient).updatePhoneNumber(eq(100L), any());
 
-        UpdateContactInfoRequestDto dto = identityDtoWithPhone("571-285-6947");
+        UpdateContactInfoRequestDto dto = identityDtoWithPhone("98765-43210");
 
         mockMvc.perform(put("/api/v1/profiles/me/contact-info")
                 .with(fullAuthToken(100L))
@@ -712,8 +712,8 @@ class ProfileServiceTestSuite {
         // the raw string the user typed is what goes out to auth-service, since it is the one doing
         // the normalizing and the uniqueness check
         verify(authServiceClient).updatePhoneNumber(eq(100L),
-                argThat(request -> "571-285-6947".equals(request.phoneNumber())));
-        assertThat(mockUser.getPhoneNumber()).isEqualTo("+15712856947");
+                argThat(request -> "98765-43210".equals(request.phoneNumber())));
+        assertThat(mockUser.getPhoneNumber()).isEqualTo("+919876543210");
     }
 
     /**
@@ -725,7 +725,7 @@ class ProfileServiceTestSuite {
     void updateContactInfo_authServiceRejectsTheNumberWith400_returns400AndSavesNothing() throws Exception {
         given(userProfileRepository.findById(100L)).willReturn(Optional.of(mockUser));
         willThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Please enter a valid phone number, e.g. 571-285-6947 or +15712856947"))
+                "Please enter a valid phone number, e.g. 98765-43210 or +919876543210"))
                 .given(authServiceClient).updatePhoneNumber(eq(100L), any());
 
         // passes the DTO's loose "looks like a phone number" pattern, so it reaches auth-service and
@@ -784,7 +784,7 @@ class ProfileServiceTestSuite {
         mockUser.setDateOfBirth(LocalDate.of(1990, 4, 17));
         mockUser.setAddressLine2("Apt 4B");
         given(userProfileRepository.findById(100L)).willReturn(Optional.of(mockUser));
-        willReturn(new AuthServiceClient.PhoneNumberResponse("+15712856947"))
+        willReturn(new AuthServiceClient.PhoneNumberResponse("+919876543210"))
                 .given(authServiceClient).getPhoneNumber(100L);
 
         mockMvc.perform(get("/api/v1/profiles/me/contact-info")
@@ -796,7 +796,7 @@ class ProfileServiceTestSuite {
                 .andExpect(jsonPath("$.dateOfBirth").value("1990-04-17"))
                 // auth-service's value, deliberately different from the local mirror, so a response
                 // built from the local column would fail here
-                .andExpect(jsonPath("$.phoneNumber").value("+15712856947"))
+                .andExpect(jsonPath("$.phoneNumber").value("+919876543210"))
                 .andExpect(jsonPath("$.addressLine1").value("123 Financial Way"))
                 .andExpect(jsonPath("$.addressLine2").value("Apt 4B"))
                 .andExpect(jsonPath("$.city").value("New York"))
@@ -888,11 +888,10 @@ class ProfileServiceTestSuite {
                 .content(thresholdOnlyPayload))
                 .andExpect(status().isOk());
 
-        // New users get the same defaults as the V3 migration's column defaults for the
-        // untouched fields (100.00 / false / UTC), not null.
+        // New users get defaults for the untouched fields (100.00 / false / Asia/Kolkata), not null.
         verify(preferenceRepository).save(argThat(entity -> entity.getAlertThresholdAmount().compareTo(new BigDecimal("250.00")) == 0));
         verify(preferenceRepository).save(argThat(entity -> Boolean.FALSE.equals(entity.getDailySummaryEnabled())));
-        verify(preferenceRepository).save(argThat(entity -> "UTC".equals(entity.getTimezone())));
+        verify(preferenceRepository).save(argThat(entity -> "Asia/Kolkata".equals(entity.getTimezone())));
     }
 
     @Test
@@ -1055,7 +1054,7 @@ class ProfileServiceTestSuite {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.alertThresholdAmount").value(100.00))
                 .andExpect(jsonPath("$.dailySummaryEnabled").value(false))
-                .andExpect(jsonPath("$.timezone").value("UTC"));
+                .andExpect(jsonPath("$.timezone").value("Asia/Kolkata"));
 
         verify(preferenceRepository, never()).save(any());
     }

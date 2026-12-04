@@ -17,7 +17,7 @@ import com.example.authservice.util.PhoneNumberNormalizer;
 /**
  * Rewrites phone numbers stored before E.164 normalization was enforced at registration.
  *
- * <p>Rows created earlier hold whatever was typed, {@code 571-285-6947} and the like. Those
+ * <p>Rows created earlier hold whatever was typed, {@code 98765 43210} and the like. Those
  * numbers are where 2FA codes are sent and the SMS provider refuses anything that is not E.164,
  * so an un-normalized row is an account that can never finish logging in from a new device.
  *

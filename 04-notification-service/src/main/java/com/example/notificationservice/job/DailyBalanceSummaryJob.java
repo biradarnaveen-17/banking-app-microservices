@@ -21,14 +21,14 @@ import com.example.notificationservice.model.NotificationStatus;
 import com.example.notificationservice.model.NotificationType;
 import com.example.notificationservice.repository.NotificationRecordRepository;
 import com.example.notificationservice.service.NotificationProviderService;
+import com.example.notificationservice.util.IndianCurrencyFormatter;
 
 /**
  * Emails each opted-in user an aggregate balance summary at the hour they chose, in their own
  * timezone.
  *
- * <p>The sweep runs hourly rather than once a day because the summary hour is a per-user setting;
- * each run mails only the roughly one twenty-fourth of the population whose local clock currently
- * reads their chosen hour.
+ * <p>The sweep runs every fifteen minutes rather than once a day because the summary hour is a
+ * per-user setting; each run mails only users whose local clock has just reached their chosen hour.
  *
  * <p>Nothing here fires unless {@code @EnableScheduling} is present on the application class. The
  * cron expression alone is inert, and the failure is silent — no summary is ever sent and no error
@@ -66,8 +66,8 @@ public class DailyBalanceSummaryJob {
     }
 
     /**
-     * Runs the hourly sweep, mailing every opted-in user whose local clock currently reads their
-     * chosen summary hour.
+     * Runs every fifteen minutes and mails each opted-in user when their local clock reaches the
+     * start of their chosen summary hour.
      *
      * <p>Fetches the whole opted-in population in one call and filters in memory. Querying zone by
      * zone instead would mean roughly 600 HTTP calls an hour: with a per-user hour every zone is
@@ -84,10 +84,10 @@ public class DailyBalanceSummaryJob {
      * who is due but missing from the batch balance response is skipped with no record at all, so
      * their absence from the feed is the only trace.
      */
-    @Scheduled(cron = "0 0 * * * *")
+    @Scheduled(cron = "0 */15 * * * *")
     public void processDailySummaries() {
         Instant now = Instant.now(clock);
-        log.info("Starting the hourly Daily Balance Summary sweep.");
+        log.info("Starting the Daily Balance Summary sweep.");
 
         List<ProfileServiceClient.UserPreferenceResponse> optedInUsers;
         try {
@@ -107,11 +107,11 @@ public class DailyBalanceSummaryJob {
                 .toList();
 
         if (dueNow.isEmpty()) {
-            log.info("None of the {} opted-in users are due a summary this hour. Job ending.", optedInUsers.size());
+            log.info("None of the {} opted-in users are due for a summary now. Job ending.", optedInUsers.size());
             return;
         }
 
-        log.info("{} of {} opted-in users are due a summary this hour. Fetching bulk balances.",
+        log.info("{} of {} opted-in users are due for a summary now. Fetching bulk balances.",
                 dueNow.size(), optedInUsers.size());
 
         Map<Long, AccountServiceClient.UserAggregateBalanceResponse> balanceMap = fetchBalanceMap(dueNow);
@@ -144,7 +144,7 @@ public class DailyBalanceSummaryJob {
             }
 
             ZonedDateTime localNow = ZonedDateTime.ofInstant(now, ZoneId.of(timezone));
-            return localNow.getHour() == chosenHour;
+            return localNow.getHour() == chosenHour && localNow.getMinute() == 0;
         } catch (Exception e) {
             log.warn("Skipping user {} in the daily summary sweep - could not resolve their local hour",
                     user.userId(), e);
@@ -241,11 +241,11 @@ public class DailyBalanceSummaryJob {
                        <h2>Good Morning!</h2>
                        <p>Here is your daily aggregate balance summary:</p>
                        <div style="font-size: 24px; font-weight: bold; color: #2E86C1;">
-                           Total Aggregate Balance: $%s
+                           Total Aggregate Balance: %s
                        </div>
                        <p>Thank you for banking with us.</p>
                    </body>
                </html>
-               """.formatted(balanceData.totalBalance());
+               """.formatted(IndianCurrencyFormatter.formatRupees(balanceData.totalBalance()));
     }
 }

@@ -53,7 +53,8 @@ describe('AccountTransactionsComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Coffee Shop');
     expect(text).toContain('DEBIT');
-    expect(text).toContain('4.5');
+    expect(text).toContain('₹4.50');
+    expect(text).toContain('₹2,000.00');
     expect(text).toContain('Payroll');
     expect(text).toContain('CREDIT');
   });

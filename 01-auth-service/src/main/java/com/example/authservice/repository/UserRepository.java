@@ -34,8 +34,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * Reports whether any account already holds this phone number.
      *
-     * @param phoneNumber must already be normalized to E.164; {@code "571-285-6947"} and
-     *     {@code "+15712856947"} are the same phone but not the same string, so passing raw input
+     * @param phoneNumber must already be normalized to E.164; {@code "98765 43210"} and
+     *     {@code "+919876543210"} are the same phone but not the same string, so passing raw input
      *     reports no duplicate and lets the collision through
      * @return {@code true} if the number is taken by any account, including the caller's own
      */

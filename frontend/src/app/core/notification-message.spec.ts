@@ -9,7 +9,7 @@ describe('toReadableMessage', () => {
             <h2>Good Morning!</h2>
             <p>Here is your daily aggregate balance summary:</p>
             <div style="font-size: 24px; font-weight: bold; color: #2E86C1;">
-                Total Aggregate Balance: $20000.0000
+                Total Aggregate Balance: ₹20,000.00
             </div>
             <p>Thank you for banking with us.</p>
         </body>
@@ -24,7 +24,7 @@ describe('toReadableMessage', () => {
     // The style attribute is markup, not content - none of it should survive into the cell.
     expect(result).not.toContain('2E86C1');
     expect(result).toContain('Good Morning!');
-    expect(result).toContain('Total Aggregate Balance: $20000.0000');
+    expect(result).toContain('Total Aggregate Balance: ₹20,000.00');
   });
 
   it('collapses the source indentation into single spaces', () => {

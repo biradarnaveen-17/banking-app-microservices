@@ -85,7 +85,7 @@
 
         <app-input
           id="amount"
-          label="Amount"
+          label="Amount (₹)"
           [ngModel]="amount()"
           (ngModelChange)="amount.set($event)"
           name="amount"
@@ -128,7 +128,7 @@
         />
         <app-input
           id="extAmount"
-          label="Amount"
+          label="Amount (₹)"
           [ngModel]="extAmount()"
           (ngModelChange)="extAmount.set($event)"
           name="amount"
@@ -139,4 +139,32 @@
       </form>
     }
   </div>
+
+  <section class="help-card" aria-labelledby="transaction-help-title">
+    <h2 id="transaction-help-title">Transaction help</h2>
+    <p class="help-notice">Ask about transfer options or statuses. Never share passwords, verification codes, or full account numbers. The assistant cannot submit or approve transfers.</p>
+    <div class="help-messages" aria-live="polite">
+      @for (message of helpMessages(); track $index) {
+        <p [class.help-user-message]="message.role === 'user'">
+          <strong>{{ message.role === 'user' ? 'You' : 'Assistant' }}:</strong> {{ message.text }}
+        </p>
+      }
+      @if (helpLoading()) {
+        <p>Assistant is replying…</p>
+      }
+    </div>
+    <form class="help-form" (submit)="askTransactionHelp(); $event.preventDefault()">
+      <label for="transaction-help-question">Your question</label>
+      <textarea
+        id="transaction-help-question"
+        [ngModel]="helpQuestion()"
+        (ngModelChange)="helpQuestion.set($event)"
+        name="transactionHelpQuestion"
+        maxlength="1000"
+        rows="3"
+        placeholder="How do I transfer money to another user?"
+      ></textarea>
+      <app-button type="submit" [disabled]="helpLoading() || !helpQuestion().trim()">Ask</app-button>
+    </form>
+  </section>
 </div>

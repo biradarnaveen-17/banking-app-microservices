@@ -1,47 +1,75 @@
 <div class="auth-page">
-  <div class="card auth-card">
-    <h1>Create Account</h1>
-    <form class="stack" (ngSubmit)="onSubmit()">
-      <app-input
-        id="username"
-        label="Username"
-        [ngModel]="username()"
-        (ngModelChange)="username.set($event)"
-        name="username"
-      />
-      <app-input
-        id="password"
-        label="Password"
-        type="password"
-        [ngModel]="password()"
-        (ngModelChange)="password.set($event)"
-        name="password"
-      />
-      <app-input
-        id="confirmPassword"
-        label="Confirm Password"
-        type="password"
-        [ngModel]="confirmPassword()"
-        (ngModelChange)="confirmPassword.set($event)"
-        name="confirmPassword"
-      />
-      <app-input
-        id="phoneNumber"
-        label="Phone Number"
-        [ngModel]="phoneNumber()"
-        (ngModelChange)="phoneNumber.set($event)"
-        name="phoneNumber"
-      />
-      <app-input
-        id="email"
-        label="Email"
-        type="email"
-        [ngModel]="email()"
-        (ngModelChange)="email.set($event)"
-        name="email"
-      />
-      <app-alert-banner type="error" [message]="errorMessage()" />
-      <app-button type="submit" [disabled]="loading()">Sign Up</app-button>
-    </form>
+  <div class="auth-shell">
+    <aside class="auth-intro">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">₹</span>
+        <span>Everyday Banking</span>
+      </div>
+      <div class="auth-intro-copy">
+        <p class="auth-eyebrow">A FRESH START</p>
+        <h2>Good banking fits into everyday life.</h2>
+        <p>Get a clear view of your money and the tools to manage it with confidence.</p>
+        <ul class="auth-benefits" aria-label="Banking features">
+          <li><span class="auth-benefit-mark" aria-hidden="true"></span>Simple account overview</li>
+          <li><span class="auth-benefit-mark" aria-hidden="true"></span>Transfers when you need them</li>
+          <li><span class="auth-benefit-mark" aria-hidden="true"></span>Useful alerts, not clutter</li>
+        </ul>
+      </div>
+      <p class="auth-trust">A simpler way to stay connected to your money.</p>
+    </aside>
+    <main class="auth-content">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <p class="auth-kicker">GET STARTED</p>
+        <h1 id="auth-title">Create your account</h1>
+        <p class="auth-subtitle">A few details are all we need to get you started.</p>
+        <form class="stack" (ngSubmit)="onSubmit()">
+          <app-input
+            id="username"
+            label="Username"
+            [ngModel]="username()"
+            (ngModelChange)="username.set($event)"
+            name="username"
+          />
+          <app-input
+            id="password"
+            label="Password"
+            type="password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            name="password"
+          />
+          <app-input
+            id="confirmPassword"
+            label="Confirm Password"
+            type="password"
+            [ngModel]="confirmPassword()"
+            (ngModelChange)="confirmPassword.set($event)"
+            name="confirmPassword"
+          />
+          <app-input
+            id="phoneNumber"
+            label="Mobile Number"
+            placeholder="98765 43210"
+            [ngModel]="phoneNumber()"
+            (ngModelChange)="phoneNumber.set($event)"
+            name="phoneNumber"
+          />
+          <app-input
+            id="email"
+            label="Email"
+            type="email"
+            [ngModel]="email()"
+            (ngModelChange)="email.set($event)"
+            name="email"
+          />
+          <app-alert-banner type="error" [message]="errorMessage()" />
+          <app-button type="submit" [disabled]="loading()">Sign Up</app-button>
+        </form>
+        <div class="auth-footer">
+          <span>Already have an account?</span>
+          <a routerLink="/login">Log in</a>
+        </div>
+      </section>
+    </main>
   </div>
 </div>

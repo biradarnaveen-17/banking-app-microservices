@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -16,7 +16,7 @@ describe('SignupComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [SignupComponent],
-      providers: [{ provide: AuthService, useValue: authServiceSpy }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authServiceSpy }],
     });
 
     fixture = TestBed.createComponent(SignupComponent);

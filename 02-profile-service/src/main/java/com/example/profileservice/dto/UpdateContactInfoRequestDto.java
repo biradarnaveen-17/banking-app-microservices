@@ -27,7 +27,7 @@ import jakarta.validation.constraints.Size;
  *       enforces it, because bean validation cannot express "at least 18 years ago" without a custom
  *       validator
  *   <li>{@code phoneNumber} — required. The pattern admits the separators a person actually types
- *       ({@code (571) 285-6947}, {@code 571-285-6947}, {@code +1 571 285 6947}) and only rejects
+ *       ({@code (98765) 43210}, {@code 98765-43210}, {@code +91 98765 43210}) and only rejects
  *       input that is plainly not a phone number. It is forwarded to auth-service exactly as typed;
  *       auth-service converts it to E.164, checks nobody else holds it, and its error is passed back
  *       when no single unambiguous number can be resolved

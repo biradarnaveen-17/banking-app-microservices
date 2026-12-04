@@ -33,6 +33,12 @@ const TRANSFER_BLOCKED_FALLBACK =
   styleUrl: './transfer.component.css',
 })
 export class TransferComponent implements OnInit {
+  readonly helpMessages = signal<{ role: 'user' | 'assistant'; text: string }[]>([
+    { role: 'assistant', text: 'I can explain the transfer options, recipient verification, and transfer statuses. Please do not share passwords, verification codes, or full account numbers.' },
+  ]);
+  readonly helpQuestion = signal('');
+  readonly helpLoading = signal(false);
+
   readonly accounts = signal<AccountOverview[]>([]);
   readonly activeTab = signal<Tab>('internal');
 
@@ -89,6 +95,30 @@ export class TransferComponent implements OnInit {
     this.activeTab.set(tab);
     this.validationError.set(null);
     this.resultMessage.set(null);
+  }
+
+  askTransactionHelp(): void {
+    const message = this.helpQuestion().trim();
+    if (!message || this.helpLoading()) {
+      return;
+    }
+
+    this.helpMessages.update((messages) => [...messages, { role: 'user', text: message }]);
+    this.helpQuestion.set('');
+    this.helpLoading.set(true);
+    this.transferService.askTransactionHelp(message).subscribe({
+      next: ({ reply }) => {
+        this.helpMessages.update((messages) => [...messages, { role: 'assistant', text: reply }]);
+        this.helpLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.helpMessages.update((messages) => [
+          ...messages,
+          { role: 'assistant', text: extractApiError(error, 'Transaction help is temporarily unavailable. Please try again.') },
+        ]);
+        this.helpLoading.set(false);
+      },
+    });
   }
 
   selectInternalMode(mode: InternalMode): void {

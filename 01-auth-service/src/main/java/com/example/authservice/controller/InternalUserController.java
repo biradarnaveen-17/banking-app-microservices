@@ -110,7 +110,7 @@ public class InternalUserController {
      *
      * @param userId must reference an existing user or the call is a {@code 404}
      * @param request must carry {@code phoneNumber} in any format the normalizer accepts, for
-     *     example {@code 571-285-6947} or {@code +15712856947}
+     *     example {@code 98765-43210} or {@code +919876543210}
      * @return {@code 200} echoing the stored E.164 form rather than the submitted string, so the
      *     caller can show the user where codes will actually go; {@code 400} when the number
      *     cannot be normalized; {@code 409} when it already belongs to another account
@@ -127,7 +127,7 @@ public class InternalUserController {
         String normalizedPhone = phoneNumberNormalizer.normalize(request.get("phoneNumber")).orElse(null);
         if (normalizedPhone == null) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("error", "Please enter a valid phone number, e.g. 571-285-6947 or +15712856947"));
+                    .body(Map.of("error", "Please enter a valid phone number, e.g. 98765-43210 or +919876543210"));
         }
 
         Optional<User> currentHolder = userRepository.findByPhoneNumber(normalizedPhone);
